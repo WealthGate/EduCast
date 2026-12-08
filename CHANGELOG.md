@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- The practical bench opens apparatus in 3D and keeps searchable choice menus open for selection. Browse the four CSEC equipment collections and turn or tilt each item.
+- Pour measured reagents into individual vessels for neutralisation and precipitation. Investigate DC series and parallel circuits with live readings and explore eight physics measurement models.
+
 ## 0.14.0
 
 - Open the offline CSEC practical bench from Chemistry, Physics, Biology or Integrated Science. Choose a practical to lay out its labelled apparatus, then move, enlarge and rotate individual diagrams for the class. Switch supported glassware to a tiltable 3D wireframe.

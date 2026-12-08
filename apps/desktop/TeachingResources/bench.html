@@ -9,9 +9,9 @@ select,button{font:inherit;border-radius:5px;padding:6px;border:1px solid #8da8a
 main{padding:0 3vw}p{margin:10px 0}#bench{width:100%;height:clamp(300px,57vh,720px);display:block;background:white;border:1px solid #aec7c0;border-radius:8px}
 .item{cursor:grab;touch-action:none}.item:active{cursor:grabbing}.hit{fill:transparent}.item:focus{outline:none}.item.selected .outline,.item:focus .outline{stroke:#bd580d}.outline{fill:#d7ede7;stroke:#245957;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}text{font:600 15px system-ui;fill:#183c38;paint-order:stroke;stroke:white;stroke-width:4px;pointer-events:none}
 small{display:block;color:#47615e;margin-bottom:12px}
-</style></head><body>
+</style><link rel="stylesheet" href="bench.css"></head><body>
 <header><h1>CSEC practical bench</h1><select id="subject" aria-label="Subject"></select><select id="lab" aria-label="Practical"></select></header>
 <main><p id="aim"></p><svg id="bench" viewBox="0 0 920 480" aria-label="Apparatus layout"></svg></main>
-<footer><select id="stock" aria-label="Apparatus to add"></select><button id="add">Add</button><button id="model">3D view</button><button id="tilt">Tilt 15&deg;</button><button id="rotate">Rotate 15°</button><button id="smaller">Smaller</button><button id="larger">Larger</button><button id="remove">Remove</button><button id="reset">Reset layout</button></footer>
-<main><small>Drag apparatus or select it and use the arrow keys. Diagrams are schematic. Use the separate measuring cylinder, pendulum and quadrat tools for readings.</small><small id="source"></small></main>
-<script src="apparatus.js"></script><script src="practicals.js"></script><script src="glassware.js"></script><script src="bench.js"></script></body></html>
+<footer><select id="stock" aria-label="Apparatus to add"></select><button id="add">Add</button><button id="model">3D view</button><button id="turn">Turn 30&deg;</button><button id="tilt">Tilt 15&deg;</button><button id="rotate">Rotate 15°</button><button id="smaller">Smaller</button><button id="larger">Larger</button><button id="remove">Remove</button><button id="reset">Reset layout</button></footer>
+<main><section id="activities"></section><small>Drag apparatus or select it and use the arrow keys. The starting view is a 3D schematic. Select an item to turn, tilt or switch to its diagram. Use the separate measuring cylinder, pendulum and quadrat tools for readings.</small><small id="source"></small></main>
+<script src="apparatus.js"></script><script src="practicals.js"></script><script src="equipment.js"></script><script src="glassware.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="experiments.js"></script><script src="choices.js"></script></body></html>

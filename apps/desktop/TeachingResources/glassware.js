@@ -7,14 +7,16 @@ const profiles = {
   Bung:[[15,14],[21,-15]], Pipette:[[1,34],[2,9],[7,2],[7,-6],[2,-14],[2,-33]],
   Burette:[[1,36],[2,25],[4,19],[4,-36]], Sphere:[[0,26],[16,21],[23,12],[26,0],[23,-12],[16,-21],[0,-26]]
 };
-function drawModel(group) {
-  const profile=profiles[group.dataset.key], body=group.children[1];
-  const elevation=Number(group.dataset.elevation)*Math.PI/180;
-  const project=(r,h,a)=>[r*Math.cos(a),h*Math.cos(elevation)+r*Math.sin(a)*Math.sin(elevation)];
-  const line=points=>"M"+points.map(p=>p.map(n=>n.toFixed(2)).join(" ")).join("L");
-  const paths=profile.map(([r,h])=>line(Array.from({length:49},(_,i)=>project(r,h,i*Math.PI/24)))+"Z");
-  for(let i=0;i<12;i++) paths.push(line(profile.map(([r,h])=>project(r,h,i*Math.PI/6))));
-  let wire=body.querySelector(".wire");
-  if(!wire){wire=svg("path");wire.classList.add("wire");wire.setAttribute("fill","none");wire.setAttribute("stroke","#206962");wire.setAttribute("stroke-width","1.25");body.append(wire);}
-  wire.setAttribute("d",paths.join(" "));
-}
+Object.assign(profiles,{
+  Mortar:[[15,20],[24,14],[33,-8],[28,-8],[20,7],[10,11]],
+  Petri:[[28,6],[31,4],[31,-6],[29,-6],[29,2]],
+  Bucket:[[21,25],[29,-23],[26,-23],[19,22]],
+  Crucible:[[12,22],[21,-13],[19,-13],[10,19]],
+  Reagent:[[16,28],[18,25],[18,-6],[10,-13],[8,-16],[8,-24],[10,-25],[10,-29]],
+  Lens:[[0,5],[12,4],[25,1],[25,-1],[12,-4],[0,-5]],
+  Diverging:[[0,1],[12,2],[25,5],[25,-5],[12,-2],[0,-1]],
+  Bell:[[0,-23],[11,-16],[19,0],[24,9],[26,11]],
+  SourceDisc:[[0,4],[21,4],[21,-4],[0,-4]],
+  Thermometer:[[0,30],[5,28],[7,23],[5,18],[3,16],[3,-30],[0,-31]],
+  Desiccator:[[10,25],[23,17],[29,0],[30,-3],[24,-13],[7,-19],[4,-25],[0,-25]]
+});

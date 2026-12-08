@@ -95,14 +95,36 @@ internal static partial class Checks
                 """, "the globe did not open in orthographic mode");
 
             var bench = Open(BoardSubject.IntegratedScience, 0, "CSEC practical bench");
+            CheckPage(bench, "triggers.get(stock).click(); picker.open", "the apparatus menu did not open");
+            var until = DateTime.UtcNow.AddSeconds(1);
+            WaitFor(() => DateTime.UtcNow >= until, () => "waiting for teaching preview frames");
+            CheckPage(bench, "picker.open && (picker.close(), true)", "a preview update dismissed the apparatus menu");
             CheckPage(bench, """
                 (() => {
                     if (subject.value !== 'integrated' || lab.options.length < 40) return [location.hash, subject.value, lab.options.length];
                     for (const row of Object.values(practicals).flat())
                         if (!row[2].split(' ').every(entry => apparatus[entry.split('/')[0]])) return false;
+                    for (const key of Object.keys(apparatus)) {
+                        const specimen = add(key, 460, 225);
+                        if (!specimen.querySelector('.wire')?.childElementCount) return 'missing 3D view: ' + key;
+                        specimen.remove();
+                    }
+                    const precipitate = mixtureReading({kind:'solid', amounts:[10,10,0]});
+                    if (!precipitate.includes('100.1 mg') || !precipitate.includes('White precipitate')) return precipitate;
                     stock.value = 'Beaker';
                     const count = document.querySelectorAll('.item').length;
-                    byId('add').click(); byId('model').click(); byId('tilt').click();
+                    byId('add').click(); byId('tilt').click();
+                    for (const groups of Object.values(equipmentGroups))
+                        for (const [, kit] of groups)
+                            if (!kit.split(' ').every(entry => apparatus[entry.split('/')[0]])) return 'missing equipment';
+                    byId('pour').click(); byId('reagent').value = '1'; byId('pour').click();
+                    if (!byId('chemicalReading').textContent.includes('pH 7.00')) return 'neutralisation';
+                    byId('connection').value = 'Parallel'; circuitReading();
+                    if (!byId('electricReading').textContent.includes('90.00 mA')) return 'parallel circuit';
+                    triggers.get(stock).click(); filter.value = 'manometer'; renderChoices();
+                    if (!picker.open || list.children.length !== 1) return 'equipment chooser';
+                    list.firstElementChild.click();
+                    if (picker.open || stock.value !== 'Manometer') return 'equipment choice';
                     if (!selected?.querySelector('.wire') || selected.dataset.elevation !== '35') return selected?.outerHTML || 'no selection';
                     byId('rotate').click(); byId('larger').click();
                     if (selected.dataset.angle !== '15' || selected.dataset.size !== '1.25') return false;
