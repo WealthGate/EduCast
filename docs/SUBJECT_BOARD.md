@@ -46,3 +46,13 @@ Choose **Smart math ink**. Write one short expression at a time. For a fraction,
 Pause briefly to typeset recognized expressions and equations. EduCast keeps uncertain handwriting as ink. **Undo** restores the original strokes after conversion.
 
 Choose a paper pattern and **Board color…** independently. Use a preset or enter a six-digit hex value. **Auto ink** uses a light or dark color based on the background for new marks. Existing marks keep their selected colors.
+
+## CSEC practical bench
+
+Choose Chemistry, Biology, Physics or IntegratedScience in the subject selector, choose **CSEC practical bench**, and open the subject tool. The teaching source opens privately. Use the normal source publishing control when the bench is ready for students.
+
+Choose a practical to lay out its apparatus and display the observation or measurement aim. Drag an item, or focus it and use the arrow keys. Select an item to rotate, enlarge, shrink or remove it. Add extra apparatus from the stock selector. For supported vessels, **3D view** displays a wireframe and **Tilt 15°** changes the viewing angle. Changing the practical or resetting the layout restores its starting kit.
+
+These layouts support preparation, equipment identification and class discussion. Quantitative simulations are available separately for the pendulum, quadrat and measuring cylinder. The Integrated Science layouts use the syllabus effective for examinations from 2027. Schools can adapt the equipment and methods to the practical they select.
+
+Curriculum references: [Chemistry, CXC 21/G/SYLL 13](https://cxc.org/SiteAssets/syllabusses/CSEC/CSEC%20Chemistry%20Syllabus%20with%20Specimen%20Papers%20and%20Mark%20Scheme-Keys.pdf), [Physics, CXC 22/G/SYLL 13](https://cxc.org/SiteAssets/syllabusses/CSEC/CSEC%20Physics%20Syllabus%20with%20Specimen%20Papers%20and%20Mark%20Scheme-Keys.pdf), [Biology, CXC 20/G/SYLL 13](https://www.cxc.org/SiteAssets/shortstories/CSEC/CSEC_Biology_SyllabuswithSpecimenPapersandMarkSchemesKeys.pdf), [Integrated Science, CXC 23/G/SYLL 23, Appendix III](https://www.cxc.org/wp-content/uploads/2018/11/CSEC-Integrated-Science-Syllabus_EffectiveforExamsfrom2027.pdf#page=122).

@@ -5,7 +5,7 @@ namespace EduCast.Classroom;
 
 public enum Visibility { Both, TeacherOnly, StudentOnly, Hidden }
 public enum BoardPaper { Plain, Grid, Dots, Ruled, Dark, Graph, Isometric, Staff }
-public enum BoardSubject { General, Mathematics, Physics, Chemistry, Biology, Geography }
+public enum BoardSubject { General, Mathematics, Physics, Chemistry, Biology, Geography, IntegratedScience }
 public enum ShapeKind
 {
     Line, Rectangle, Circle, Arc, Arrow, Ellipse, Triangle, Resistor, Capacitor, Equal, DoubleBond, TripleBond,

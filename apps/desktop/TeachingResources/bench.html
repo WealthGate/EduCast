@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSEC practical bench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f3;color:#173c39;font:16px/1.45 system-ui,sans-serif}
+header,footer{padding:12px 3vw;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header{background:#153f3a;color:white}h1{font:600 24px Georgia,serif;margin:0 auto 0 0}
+select,button{font:inherit;border-radius:5px;padding:6px;border:1px solid #8da8a3;background:white;color:#163c37;max-width:100%}
+main{padding:0 3vw}p{margin:10px 0}#bench{width:100%;height:clamp(300px,57vh,720px);display:block;background:white;border:1px solid #aec7c0;border-radius:8px}
+.item{cursor:grab;touch-action:none}.item:active{cursor:grabbing}.hit{fill:transparent}.item:focus{outline:none}.item.selected .outline,.item:focus .outline{stroke:#bd580d}.outline{fill:#d7ede7;stroke:#245957;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}text{font:600 15px system-ui;fill:#183c38;paint-order:stroke;stroke:white;stroke-width:4px;pointer-events:none}
+small{display:block;color:#47615e;margin-bottom:12px}
+</style></head><body>
+<header><h1>CSEC practical bench</h1><select id="subject" aria-label="Subject"></select><select id="lab" aria-label="Practical"></select></header>
+<main><p id="aim"></p><svg id="bench" viewBox="0 0 920 480" aria-label="Apparatus layout"></svg></main>
+<footer><select id="stock" aria-label="Apparatus to add"></select><button id="add">Add</button><button id="model">3D view</button><button id="tilt">Tilt 15&deg;</button><button id="rotate">Rotate 15°</button><button id="smaller">Smaller</button><button id="larger">Larger</button><button id="remove">Remove</button><button id="reset">Reset layout</button></footer>
+<main><small>Drag apparatus or select it and use the arrow keys. Diagrams are schematic. Use the separate measuring cylinder, pendulum and quadrat tools for readings.</small><small id="source"></small></main>
+<script src="apparatus.js"></script><script src="practicals.js"></script><script src="glassware.js"></script><script src="bench.js"></script></body></html>

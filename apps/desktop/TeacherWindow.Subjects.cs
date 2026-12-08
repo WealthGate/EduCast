@@ -37,6 +37,7 @@ public partial class TeacherWindow
             BoardSubject.Chemistry =>
             [
                 new("Measuring cylinder", Resource: TeachingResource.MeasuringCylinder),
+                new("CSEC practical bench", Resource: TeachingResource.ChemistryBench),
                 new("Stopwatch", Stopwatch: true),
                 new(DiagramLabel(DiagramKind.Atom), Diagram: DiagramKind.Atom),
                 new(DiagramLabel(DiagramKind.HydrogenMolecule), Diagram: DiagramKind.HydrogenMolecule),
@@ -52,6 +53,7 @@ public partial class TeacherWindow
             BoardSubject.Biology =>
             [
                 new("Quadrat sampling", Resource: TeachingResource.Quadrat),
+                new("CSEC practical bench", Resource: TeachingResource.BiologyBench),
                 new("Stopwatch", Stopwatch: true),
                 new(DiagramLabel(DiagramKind.PlantCell), Diagram: DiagramKind.PlantCell),
                 new(DiagramLabel(DiagramKind.AnimalCell), Diagram: DiagramKind.AnimalCell),
@@ -61,6 +63,7 @@ public partial class TeacherWindow
             BoardSubject.Physics =>
             [
                 new("Simple pendulum", Resource: TeachingResource.Pendulum),
+                new("CSEC practical bench", Resource: TeachingResource.PhysicsBench),
                 new("Stopwatch", Stopwatch: true),
                 new("Resistor", Tool.Resistor), new("Capacitor", Tool.Capacitor),
                 new(DiagramLabel(DiagramKind.SeriesCircuit), Diagram: DiagramKind.SeriesCircuit),
@@ -71,6 +74,7 @@ public partial class TeacherWindow
                 new("Ohm (Ω)", Symbol: "Ω"), new("Change (Δ)", Symbol: "Δ"), new("Angle (θ)", Symbol: "θ"),
                 new("Wavelength (λ)", Symbol: "λ"), new("Micro (μ)", Symbol: "μ"), new("Degrees (°)", Symbol: "°")
             ],
+            BoardSubject.IntegratedScience => [new("CSEC practical bench", Resource: TeachingResource.IntegratedBench)],
             BoardSubject.Geography =>
             [
                 new("World map", Resource: TeachingResource.WorldMap),

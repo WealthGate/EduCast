@@ -640,8 +640,9 @@ internal static partial class Checks
         if (sources >= 0 && sources + 1 < args.Length)
         {
             TeachingSources(app, teacher, program, args[sources + 1]);
-            TeachingResourceBrowser(app, teacher);
         }
+        if (sources >= 0 || args.Contains("--teaching-resources"))
+            TeachingResourceBrowser(app, teacher);
         var capture = Array.IndexOf(args, "--capture");
         if (capture >= 0 && capture + 1 < args.Length)
         {

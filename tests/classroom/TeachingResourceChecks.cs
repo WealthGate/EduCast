@@ -17,7 +17,8 @@ internal static partial class Checks
         Assert(view == "globe" && resources.Contains(path));
         var folder = Path.GetDirectoryName(path)!;
         foreach (var asset in new[] { "d3-array.min.js", "d3-geo.min.js", "d3-array-LICENSE.txt", "d3-geo-LICENSE.txt",
-            "atlas.js", "instrument.js", "resource.css", "pendulum.js", "quadrat.js", "cylinder.js" })
+            "atlas.js", "instrument.js", "resource.css", "pendulum.js", "quadrat.js", "cylinder.js",
+            "bench.js", "apparatus.js", "practicals.js", "glassware.js" })
             Assert(File.Exists(Path.Combine(folder, asset)), $"missing bundled atlas or instrument asset {asset}");
         using var atlas = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "world-data.json")));
         var world = atlas.RootElement;
@@ -60,7 +61,8 @@ internal static partial class Checks
         {
             var execution = browser.CoreWebView2.ExecuteScriptAsync(javascript);
             WaitFor(() => execution.IsCompleted, () => failure);
-            Assert(execution.GetAwaiter().GetResult() == "true", failure);
+            var result = execution.GetAwaiter().GetResult();
+            Assert(result == "true", $"{failure} ({result})");
         }
 
         try
@@ -91,6 +93,23 @@ internal static partial class Checks
                 location.hash === '#globe' && document.querySelector('#globe').getAttribute('aria-pressed') === 'true' &&
                     document.querySelector('#title').textContent === 'World globe'
                 """, "the globe did not open in orthographic mode");
+
+            var bench = Open(BoardSubject.IntegratedScience, 0, "CSEC practical bench");
+            CheckPage(bench, """
+                (() => {
+                    if (subject.value !== 'integrated' || lab.options.length < 40) return [location.hash, subject.value, lab.options.length];
+                    for (const row of Object.values(practicals).flat())
+                        if (!row[2].split(' ').every(entry => apparatus[entry.split('/')[0]])) return false;
+                    stock.value = 'Beaker';
+                    const count = document.querySelectorAll('.item').length;
+                    byId('add').click(); byId('model').click(); byId('tilt').click();
+                    if (!selected?.querySelector('.wire') || selected.dataset.elevation !== '35') return selected?.outerHTML || 'no selection';
+                    byId('rotate').click(); byId('larger').click();
+                    if (selected.dataset.angle !== '15' || selected.dataset.size !== '1.25') return false;
+                    byId('remove').click();
+                    return document.querySelectorAll('.item').length === count;
+                })()
+                """, "the practical bench failed to load or manipulate its apparatus");
 
             var pendulum = Open(BoardSubject.Physics, 0, "Simple pendulum");
             CheckPage(pendulum, """

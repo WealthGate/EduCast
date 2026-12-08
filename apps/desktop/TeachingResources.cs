@@ -2,7 +2,7 @@ using System.IO;
 
 namespace EduCast.Studio;
 
-internal enum TeachingResource { WorldMap, WorldGlobe, Pendulum, Quadrat, MeasuringCylinder }
+internal enum TeachingResource { WorldMap, WorldGlobe, Pendulum, Quadrat, MeasuringCylinder, ChemistryBench, PhysicsBench, BiologyBench, IntegratedBench }
 
 internal sealed class TeachingResources : IDisposable
 {
@@ -21,6 +21,10 @@ internal sealed class TeachingResources : IDisposable
             TeachingResource.Pendulum => ("pendulum.html", null),
             TeachingResource.Quadrat => ("quadrat.html", null),
             TeachingResource.MeasuringCylinder => ("cylinder.html", null),
+            TeachingResource.ChemistryBench => ("bench.html", "chemistry"),
+            TeachingResource.PhysicsBench => ("bench.html", "physics"),
+            TeachingResource.BiologyBench => ("bench.html", "biology"),
+            TeachingResource.IntegratedBench => ("bench.html", "integrated"),
             _ => throw new ArgumentOutOfRangeException(nameof(resource))
         };
         if (folder is null)

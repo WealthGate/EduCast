@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- Open the offline CSEC practical bench from Chemistry, Physics, Biology or Integrated Science. Choose a practical to lay out its labelled apparatus, then move, enlarge and rotate individual diagrams for the class. Switch supported glassware to a tiltable 3D wireframe.
+
 ## 0.13.5
 
 - Choose the **T** tool and type directly on the board or a teaching resource. Change font, color, size, capitalization, bold, italic, underline and alignment. Make any text box scroll left or right at an adjustable speed.
