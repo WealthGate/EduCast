@@ -14,7 +14,7 @@
                 <studio:ToolbarPanel x:Name="SourceActions">
                     <Button Content="← Board" Style="{StaticResource Primary}" Click="ReturnToBoard"
                         ToolTip="Return to the writing board and keep this source and its annotations (Ctrl+Shift+B)"/>
-                    <Button x:Name="SourcePan" Content="Zoom &amp; pan"/>
+                    <Button x:Name="SourcePan" Content="Zoom-n-Pan"/>
                     <Button x:Name="SourceMinus" Content="−"/>
                     <Button x:Name="SourceFit" MinWidth="64" Content="Fit"/>
                     <Button x:Name="SourcePlus" Content="+"/>

@@ -210,7 +210,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock x:Name="ToolHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <studio:ToolbarPanel Grid.Column="1">
-                        <Button x:Name="BoardPan" Content="Zoom &amp; pan"/>
+                        <Button x:Name="BoardPan" Content="Zoom-n-Pan"/>
                         <Button x:Name="BoardMinus" Content="−"/>
                         <Button x:Name="ZoomButton" MinWidth="64" Content="Fit"/>
                         <Button x:Name="BoardPlus" Content="+"/>

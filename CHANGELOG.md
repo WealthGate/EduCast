@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1
+
+- Choose **Zoom-n-Pan** and click a detail to glide toward it on the board or teaching source. Zoom now eases in and out, and dragging smooths out small hand movements for live viewers and recordings.
+- Choose 30 fps when recording at 720p, 1080p or 4K UHD for smoother motion. The existing 15 fps options remain available.
+
 ## 0.16.0
 
 - Zoom smoothly up to 5× on the board and teaching sources. Choose Zoom & pan to drag with the left button and zoom with the wheel. Alternatively, use Ctrl + wheel at the pointer or the + and − buttons, drag with the middle mouse button to pan, and press Esc or click the percentage to fit.

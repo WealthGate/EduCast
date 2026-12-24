@@ -502,6 +502,9 @@ internal static partial class Checks
         Assert(enlarged.Scale == 5 && enlarged.At(.1, anchor) == CanvasView.Fit);
         Assert((enlarged.MatrixFor(1280, 720).Transform(new Point(1024, 180)) - new Point(1024, 180)).Length < .001);
         Assert(new CanvasView(3, -8, 5).Bounded() == new CanvasView(3, -2, 0));
+        var centered = new CanvasView(2, -.5, -.5).CenterOn(new Point(.8, .25));
+        Assert(centered == new CanvasView(2, -.8, -.25));
+        Assert(CanvasView.Fit.Towards(centered, .5) == new CanvasView(1.5, -.4, -.125));
         var view = Find<FrameworkElement>(teacher, "BoardView");
         Click(teacher, "BoardPlus");
         WaitFor(() => view.RenderTransform.Value.M11 == 1.3, () => "board zoom did not finish");
@@ -1010,21 +1013,22 @@ internal static partial class Checks
 
         foreach (var profile in RecordingProfile.Options)
         {
-            var destination = Path.Combine(directory, $"check-{profile.Width}.mp4");
+            var destination = Path.Combine(directory, $"check-{profile.Width}-{profile.Fps}.mp4");
             var pixels = new ProgramVideoRenderer(profile).Capture(frame);
             var recording = new ProgramRecording(ffmpeg, destination, profile, () => Task.FromResult(pixels));
             Thread.Sleep(850);
             recording.Stop();
             Assert(recording.Completion.WaitAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult() == destination);
             using var probe = FfmpegMedia.Start(ffprobe,
-                ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height",
+                ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height,r_frame_rate",
                     "-of", "json", destination], output: true);
             using var document = JsonDocument.Parse(probe.StandardOutput.ReadToEnd());
             Assert(probe.WaitForExit(5000) && probe.ExitCode == 0);
             var video = document.RootElement.GetProperty("streams")[0];
             Assert(video.GetProperty("codec_name").GetString() == "h264" &&
                 video.GetProperty("width").GetInt32() == profile.Width &&
-                video.GetProperty("height").GetInt32() == profile.Height);
+                video.GetProperty("height").GetInt32() == profile.Height &&
+                video.GetProperty("r_frame_rate").GetString() == $"{profile.Fps}/1");
             var x = (int)(1000d * profile.Width / BoardSurface.BoardWidth);
             var y = (int)(560d * profile.Height / BoardSurface.BoardHeight);
             using var decode = FfmpegMedia.Start(ffmpeg,
@@ -1038,7 +1042,7 @@ internal static partial class Checks
                 output: true);
             Assert(silence.StandardOutput.ReadToEnd().Length == 0 && silence.WaitForExit(5000) && silence.ExitCode == 0,
                 "A recording without a selected microphone must contain no audio track.");
-            Console.WriteLine($"      FFprobe verified H.264 at {profile.Width} × {profile.Height}.");
+            Console.WriteLine($"      FFprobe verified H.264 at {profile.Width} × {profile.Height} at {profile.Fps} fps.");
         }
         RecordingAudioSmoke(ffmpeg, ffprobe, directory);
     });
@@ -1091,7 +1095,7 @@ internal static partial class Checks
         var samples = Decode("-vn", "-ac", "1", "-ar", "48000", "-f", "s16le");
         var lightFrame = Enumerable.Range(0, pictures.Length / 12).First(i => pictures[i * 12] > 100);
         var toneSample = Enumerable.Range(0, samples.Length / 2).First(i => Math.Abs((int)BitConverter.ToInt16(samples, i * 2)) > 2000);
-        var lightTime = lightFrame / (double)RecordingProfile.Fps;
+        var lightTime = lightFrame / (double)profile.Fps;
         var toneTime = toneSample / 48000d;
         Assert(lightTime is > .65 and < 1.2 && toneTime is > .65 and < 1.2 && Math.Abs(lightTime - toneTime) < .2,
             $"The generated tone and picture transition diverged: {toneTime:F3}s audio, {lightTime:F3}s video.");

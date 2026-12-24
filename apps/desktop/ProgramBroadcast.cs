@@ -34,7 +34,7 @@ internal sealed record StreamUpdate(StreamStatus Status, string Detail);
 
 internal sealed class ProgramBroadcast
 {
-    internal static readonly RecordingProfile Profile = new("720p · 25 fps", 1280, 720);
+    internal static readonly RecordingProfile Profile = new("720p · 25 fps", 1280, 720, 25);
     private readonly CancellationTokenSource lifetime = new();
     private readonly Publisher[] publishers;
     private readonly PcmBuffer micPcm = new();

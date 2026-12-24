@@ -42,7 +42,7 @@ Select **Show clock on Program** to place the clock in the upper-right corner of
 
 ## Record Program
 
-1. Choose 720p, 1080p, or 4K UHD. The current recorder uses software H.264 at 15 fps.
+1. Choose 720p, 1080p, or 4K UHD. Choose 30 fps for smoother Zoom-n-Pan transitions or 15 fps to reduce encoder load. Recording at 4K UHD (3840 × 2160) at 30 fps is demanding. Test a short recording on your computer before class.
 2. For narration, select one **Recording microphone**. **No microphone** is the default for each take. Select **Refresh devices** after connecting a microphone. If your device is absent or busy, check the Windows input device and microphone permissions.
 3. Select **Record Program…** and choose a destination. When a microphone is selected, the teacher toolbar shows **REC + mic** and the MP4 includes a stereo 48 kHz AAC track. The microphone starts with recording. Freeze and blackout affect video only, so use **Stop** to end audio capture.
 4. Stop from the Studio panel or the red **REC** button. Wait for the saved-file message before opening the MP4. Closing EduCast while recording also requests finalization.

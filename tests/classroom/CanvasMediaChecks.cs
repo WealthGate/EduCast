@@ -50,6 +50,13 @@ internal static partial class Checks
             "the scrolling text must advance independently of the GIF");
         Assert(moved[(136 * 1280 + 270) * 4] > 235);
 
+        var closeUp = CanvasView.Fit.At(2, new Point(.3, .3));
+        var halfway = renderer.Capture(frame with
+            { Layers = new ProgramLayers(BoardView: CanvasView.Fit.Towards(closeUp, .5)) }).ToArray();
+        var final = renderer.Capture(frame with { Layers = new ProgramLayers(BoardView: closeUp) });
+        Assert(!initial.SequenceEqual(halfway) && !halfway.SequenceEqual(final),
+            "zoom-only changes must produce intermediate frames in the recording");
+
         using var snapshot = new MemoryStream();
         ProgramImage.WritePng(frame with { MotionTime = .16 }, snapshot);
         snapshot.Position = 0;

@@ -6,13 +6,14 @@ using System.Windows.Media.Imaging;
 
 namespace EduCast.Studio;
 
-internal sealed record RecordingProfile(string Label, int Width, int Height)
+internal sealed record RecordingProfile(string Label, int Width, int Height, int Fps = 15)
 {
-    internal const int Fps = 15;
     internal static readonly RecordingProfile[] Options =
     [
         new("720p · 15 fps", 1280, 720), new("1080p · 15 fps", 1920, 1080),
-        new("4K UHD · 15 fps (software)", 3840, 2160)
+        new("720p · 30 fps", 1280, 720, 30), new("1080p · 30 fps", 1920, 1080, 30),
+        new("4K UHD · 15 fps (software)", 3840, 2160),
+        new("4K UHD · 30 fps (high load)", 3840, 2160, 30)
     ];
 }
 
@@ -68,16 +69,16 @@ internal sealed class ProgramRecording
             : ["-an"];
         string[] video = string.Equals(Path.GetFileName(ffmpeg), "EduCast.Media.exe", StringComparison.OrdinalIgnoreCase)
             ? ["-c:v", "h264_mf", "-pix_fmt", "nv12", "-scenario", "archive", "-b:v",
-                profile.Width >= 3840 ? "20M" : profile.Width >= 1920 ? "8M" : "4M"]
+                profile.Width >= 3840 ? (profile.Fps == 30 ? "35M" : "20M") : profile.Width >= 1920 ? "8M" : "4M"]
             : ["-c:v", "libx264", "-threads", "4", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"];
         var process = FfmpegMedia.Start(ffmpeg,
             ["-hide_banner", "-loglevel", "error", "-nostdin", "-n", .. videoQueue,
                 "-f", "rawvideo", "-pixel_format", "bgra",
-                "-video_size", $"{profile.Width}x{profile.Height}", "-framerate", RecordingProfile.Fps.ToString(), "-i", "pipe:0",
+                "-video_size", $"{profile.Width}x{profile.Height}", "-framerate", profile.Fps.ToString(), "-i", "pipe:0",
                 .. inputs, "-map", "0:v:0", .. audio,
                 .. video,
-                "-g", "30", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", partial], input: true);
-        ticks = new PeriodicTimer(TimeSpan.FromSeconds(1d / RecordingProfile.Fps));
+                "-g", (profile.Fps * 2).ToString(), "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", partial], input: true);
+        ticks = new PeriodicTimer(TimeSpan.FromSeconds(1d / profile.Fps));
         Completion = Task.Run(() => RecordAsync(process, partial, destination, profile, capture));
     }
 
@@ -99,9 +100,9 @@ internal sealed class ProgramRecording
                 var frame = await capture().ConfigureAwait(false);
                 if (frame.Length != profile.Width * profile.Height * 4)
                     throw new InvalidDataException("The encoder received an invalid frame size.");
-                var due = (long)(time.Elapsed.TotalSeconds * RecordingProfile.Fps) + 1;
+                var due = (long)(time.Elapsed.TotalSeconds * profile.Fps) + 1;
                 var repeats = Math.Max(1, due - framesWritten);
-                if (repeats > RecordingProfile.Fps * 2)
+                if (repeats > profile.Fps * 2)
                     throw new IOException("The encoder fell behind. Try a lower recording resolution.");
                 using var writeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
                 using var stopIfStalled = writeTimeout.Token.Register(() => FfmpegMedia.Stop(process));

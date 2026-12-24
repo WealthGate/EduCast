@@ -19,6 +19,12 @@ internal readonly record struct CanvasView(double Scale, double X, double Y)
             anchor.Y + (Y - anchor.Y) * ratio).Bounded();
     }
 
+    public CanvasView CenterOn(Point point) =>
+        new CanvasView(Scale, X + .5 - point.X, Y + .5 - point.Y).Bounded();
+
+    public CanvasView Towards(CanvasView end, double amount) =>
+        new(Scale + (end.Scale - Scale) * amount, X + (end.X - X) * amount, Y + (end.Y - Y) * amount);
+
     public CanvasView Bounded() => new(Scale, Math.Clamp(X, 1 - Scale, 0), Math.Clamp(Y, 1 - Scale, 0));
     public Matrix MatrixFor(double width, double height) => new(Scale, 0, 0, Scale, X * width, Y * height);
 }
@@ -33,8 +39,9 @@ internal sealed class CanvasZoom
     public bool Panning { get; private set; }
     private readonly Action changed;
     private readonly Stopwatch animation = new();
-    private CanvasView start, target = CanvasView.Fit;
+    private CanvasView start, dragStart, target = CanvasView.Fit;
     private Point? drag;
+    private bool moved, following;
     public CanvasView Current { get; private set; } = CanvasView.Fit;
 
     public CanvasZoom(FrameworkElement viewport, FrameworkElement content, Button pan, Button minus, Button fit,
@@ -44,7 +51,7 @@ internal sealed class CanvasZoom
         this.fit = fit;
         this.pan = pan;
         this.content = content;
-        pan.ToolTip = "Zoom in, drag with the left button and use the wheel. Click again or press Esc to exit.";
+        pan.ToolTip = "Click a detail to center it, drag to pan or roll the wheel to zoom. Click again or press Esc to exit.";
         pan.Click += (_, _) =>
         {
             if (Panning) Reset();
@@ -67,12 +74,12 @@ internal sealed class CanvasZoom
         };
         viewport.PreviewMouseDown += (_, e) =>
         {
-            if ((e.ChangedButton != MouseButton.Middle && !(Panning && e.ChangedButton == MouseButton.Left)) || Current.Scale <= 1 || Mouse.Captured is not null ||
-                !viewport.CaptureMouse()) return;
-            Stop();
+            var left = Panning && e.ChangedButton == MouseButton.Left;
+            if ((!left && e.ChangedButton != MouseButton.Middle) || target.Scale <= 1 ||
+                Mouse.Captured is not null || !viewport.CaptureMouse()) return;
             dragButton = e.ChangedButton;
             drag = Position(e);
-            start = Current;
+            moved = false;
             viewport.Cursor = Cursors.ScrollAll;
             e.Handled = true;
         };
@@ -80,13 +87,28 @@ internal sealed class CanvasZoom
         {
             if (drag is not { } origin) return;
             var delta = Position(e) - origin;
-            target = new CanvasView(start.Scale, start.X + delta.X, start.Y + delta.Y).Bounded();
-            Apply(target);
             e.Handled = true;
+            if (!moved)
+            {
+                if (Math.Abs(delta.X * viewport.ActualWidth) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(delta.Y * viewport.ActualHeight) < SystemParameters.MinimumVerticalDragDistance) return;
+                moved = true;
+                Stop();
+                dragStart = Current;
+            }
+            var destination = new CanvasView(dragStart.Scale, dragStart.X + delta.X, dragStart.Y + delta.Y).Bounded();
+            if (following && animation.IsRunning) target = destination;
+            else Animate(destination, follow: true);
         };
         viewport.PreviewMouseUp += (_, e) =>
         {
             if (drag is null || e.ChangedButton != dragButton) return;
+            if (!moved && dragButton == MouseButton.Left)
+            {
+                var point = Position(e);
+                // A click during the opening zoom should finish enlarging the clicked detail.
+                Animate(Current.At(target.Scale, point).CenterOn(point));
+            }
             viewport.ReleaseMouseCapture();
             e.Handled = true;
         };
@@ -108,7 +130,7 @@ internal sealed class CanvasZoom
     {
         Panning = enabled;
         content.IsHitTestVisible = !enabled;
-        pan.Content = enabled ? "Exit zoom" : "Zoom & pan";
+        pan.Content = enabled ? "Exit zoom" : "Zoom-n-Pan";
         if (enabled) viewport.Cursor = Cursors.ScrollAll;
         else viewport.ClearValue(FrameworkElement.CursorProperty);
     }
@@ -134,7 +156,12 @@ internal sealed class CanvasZoom
     {
         var scale = target.Scale * factor;
         if (scale <= 1 && Panning) SetPanning(false);
-        var next = Current.At(scale, anchor);
+        Animate(Current.At(scale, anchor));
+    }
+
+    private void Animate(CanvasView next, bool follow = false)
+    {
+        following = follow;
         Stop();
         start = Current;
         target = next;
@@ -149,17 +176,31 @@ internal sealed class CanvasZoom
 
     private void Tick(object? sender, EventArgs e)
     {
-        double t = animation.Elapsed.TotalMilliseconds / 220;
-        if (t >= 1)
+        if (following)
         {
-            var end = target;
-            Stop();
-            Apply(end);
-            return;
+            // Exponential smoothing makes drag lag independent of the monitor refresh rate.
+            var weight = 1 - Math.Exp(-animation.Elapsed.TotalMilliseconds / 65);
+            animation.Restart();
+            var next = Current.Towards(target, weight);
+            if (Math.Abs(next.X - target.X) + Math.Abs(next.Y - target.Y) > .0001)
+            {
+                Apply(next);
+                return;
+            }
         }
-        var weight = 1 - Math.Pow(1 - t, 3);
-        double Mix(double a, double b) => a + (b - a) * weight;
-        Apply(new CanvasView(Mix(start.Scale, target.Scale), Mix(start.X, target.X), Mix(start.Y, target.Y)));
+        else
+        {
+            var t = animation.Elapsed.TotalMilliseconds / 620;
+            if (t < 1)
+            {
+                // Ease in and out with zero velocity at both ends.
+                Apply(start.Towards(target, t * t * (3 - 2 * t)));
+                return;
+            }
+        }
+        var end = target;
+        Stop();
+        Apply(end);
     }
 
     private void Stop()
