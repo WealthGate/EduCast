@@ -497,6 +497,23 @@ internal static partial class Checks
         Assert(scroller.ScrollableWidth < 1 && scroller.ScrollableHeight < 1, "teacher board must start fitted");
 
         var program = Find<FrameworkElement>(teacher, "ProgramPreview");
+        var anchor = new Point(.8, .25);
+        var enlarged = CanvasView.Fit.At(9, anchor);
+        Assert(enlarged.Scale == 5 && enlarged.At(.1, anchor) == CanvasView.Fit);
+        Assert((enlarged.MatrixFor(1280, 720).Transform(new Point(1024, 180)) - new Point(1024, 180)).Length < .001);
+        Assert(new CanvasView(3, -8, 5).Bounded() == new CanvasView(3, -2, 0));
+        var view = Find<FrameworkElement>(teacher, "BoardView");
+        Click(teacher, "BoardPlus");
+        WaitFor(() => view.RenderTransform.Value.M11 == 1.3, () => "board zoom did not finish");
+        Assert(((Grid)program).Children[0].RenderTransform.Value.M11 == 1.3, "live Program framing differs");
+        Click(teacher, "ZoomButton");
+        WaitFor(() => view.RenderTransform.Value.IsIdentity, () => "board fit did not finish");
+        Click(teacher, "BoardPan");
+        WaitFor(() => view.RenderTransform.Value.M11 == 2, () => "mouse pan did not zoom");
+        Assert(!view.IsHitTestVisible, "pan mode must not draw on the board");
+        teacher.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(teacher),
+            Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        WaitFor(() => view.RenderTransform.Value.IsIdentity && view.IsHitTestVisible, () => "Esc did not restore the board");
         var clean = Pixel(program, 200, 200);
         AppearanceChecks(app, teacher, program, appearancePath);
         Click(teacher, "TypeButton");

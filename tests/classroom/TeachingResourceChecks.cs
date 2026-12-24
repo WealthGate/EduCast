@@ -68,6 +68,12 @@ internal static partial class Checks
         try
         {
             var map = Open(BoardSubject.Geography, 0, "World atlas");
+            var content = Find<Grid>(source!, "SourceContent");
+            Click(source!, "SourcePlus");
+            WaitFor(() => content.RenderTransform.Value.M11 == 1.3, () => "resource zoom did not finish");
+            Assert(source!.PublishedFrame(false) is null, "zoom published an unapproved resource");
+            Click(source, "SourceFit");
+            WaitFor(() => content.RenderTransform.Value.IsIdentity, () => "source fit did not finish");
             Task<string>? atlasReady = null;
             WaitFor(() =>
             {
@@ -107,6 +113,8 @@ internal static partial class Checks
                     for (const key of Object.keys(apparatus)) {
                         const specimen = add(key, 460, 225);
                         if (!specimen.querySelector('.wire')?.childElementCount) return 'missing 3D view: ' + key;
+                        if (/NaN|Infinity/.test(specimen.outerHTML)) return 'invalid geometry: ' + key;
+                        if (key === 'Beaker' && specimen.querySelectorAll('polyline').length < 20) return 'missing graduations';
                         specimen.remove();
                     }
                     const precipitate = mixtureReading({kind:'solid', amounts:[10,10,0]});

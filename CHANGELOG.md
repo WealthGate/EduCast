@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+
+- Zoom smoothly up to 5× on the board and teaching sources. Choose Zoom & pan to drag with the left button and zoom with the wheel. Alternatively, use Ctrl + wheel at the pointer or the + and − buttons, drag with the middle mouse button to pan, and press Esc or click the percentage to fit.
+- Program follows the live framing or the last manual Take. Source annotations move with the resource.
+- Explore shaded 3D apparatus with glass highlights, graduations and more detailed equipment across all four practical bench subjects.
+
 ## 0.15.0
 
 - The practical bench opens apparatus in 3D and keeps searchable choice menus open for selection. Browse the four CSEC equipment collections and turn or tilt each item.

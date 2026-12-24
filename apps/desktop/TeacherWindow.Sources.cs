@@ -137,6 +137,7 @@ public partial class TeacherWindow
 
     private void TakeSource()
     {
+        takenView = boardZoom.Current;
         if (sourceOnStage)
             takenSource = sourceWindow?.PublishedFrame(includeGestures: false);
     }

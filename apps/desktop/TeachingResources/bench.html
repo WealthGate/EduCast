@@ -11,6 +11,11 @@ main{padding:0 3vw}p{margin:10px 0}#bench{width:100%;height:clamp(300px,57vh,720
 small{display:block;color:#47615e;margin-bottom:12px}
 </style><link rel="stylesheet" href="bench.css"></head><body>
 <header><h1>CSEC practical bench</h1><select id="subject" aria-label="Subject"></select><select id="lab" aria-label="Practical"></select></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="steel" x2="25%" y2="100%"><stop stop-color="#708b9e"/><stop offset=".38" stop-color="#f9feff"/><stop offset=".62" stop-color="#a3bfcc"/><stop offset="1" stop-color="#587080"/></linearGradient>
+<linearGradient id="copper" x2="35%" y2="100%"><stop stop-color="#be6038"/><stop offset=".4" stop-color="#ffdf99"/><stop offset="1" stop-color="#a84b2e"/></linearGradient>
+<linearGradient id="ceramic" x2="45%" y2="100%"><stop stop-color="#f2fcff"/><stop offset=".45" stop-color="#bddfe6"/><stop offset="1" stop-color="#6199ac"/></linearGradient>
+</defs></svg>
 <main><p id="aim"></p><svg id="bench" viewBox="0 0 920 480" aria-label="Apparatus layout"></svg></main>
 <footer><select id="stock" aria-label="Apparatus to add"></select><button id="add">Add</button><button id="model">3D view</button><button id="turn">Turn 30&deg;</button><button id="tilt">Tilt 15&deg;</button><button id="rotate">Rotate 15°</button><button id="smaller">Smaller</button><button id="larger">Larger</button><button id="remove">Remove</button><button id="reset">Reset layout</button></footer>
 <main><section id="activities"></section><small>Drag apparatus or select it and use the arrow keys. The starting view is a 3D schematic. Select an item to turn, tilt or switch to its diagram. Use the separate measuring cylinder, pendulum and quadrat tools for readings.</small><small id="source"></small></main>

@@ -54,6 +54,7 @@ internal partial class SourceWindow : Window
     private bool marqueeEnabled;
     private int sourceRevision;
 
+    private readonly CanvasZoom sourceZoom;
     public event Action<bool>? ProgramChanged;
 
     public SourceWindow(TeacherWindow teacher)
@@ -61,6 +62,10 @@ internal partial class SourceWindow : Window
         this.teacher = teacher;
         Owner = teacher;
         InitializeComponent();
+        sourceZoom = new(SourceStage, SourceContent, SourcePan, SourceMinus, SourceFit, SourcePlus, () =>
+        {
+            if (Publish.IsChecked == true) ProgramChanged?.Invoke(false);
+        });
         textEditor = new CanvasTextEditor(SourceTextTools, SourceTextOverlay);
         Width = Math.Clamp(SystemParameters.WorkArea.Width - 36, MinWidth, Width);
         Height = Math.Clamp(SystemParameters.WorkArea.Height - 36, MinHeight, Height);
@@ -108,6 +113,11 @@ internal partial class SourceWindow : Window
         AddHandler(Keyboard.PreviewKeyUpEvent, new KeyEventHandler(ResourceInteractionUp), true);
         PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.Escape && sourceZoom.Reset())
+            {
+                args.Handled = true;
+                return;
+            }
             if (textEditor.Shortcut(args))
                 return;
             if (args.Key == Key.B && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
@@ -127,7 +137,7 @@ internal partial class SourceWindow : Window
 
     public SourceFrame? PublishedFrame(bool includeGestures) => Publish.IsChecked == true && image is { } frame
         ? new SourceFrame(frame, new SourceInk(includeGestures ? MovingMarks() : marks,
-            includeGestures ? constructionPreview ?? gesture : null, includeGestures ? pointer : null), mediaId) : null;
+            includeGestures ? constructionPreview ?? gesture : null, includeGestures ? pointer : null), mediaId, sourceZoom.Current) : null;
 
     private ImmutableArray<Classroom.Content> MovingMarks() => BoardSelection.Apply(marks, selectionPreview);
 
@@ -494,6 +504,7 @@ internal partial class SourceWindow : Window
 
     private void ResetSource()
     {
+        sourceZoom.Reset(immediate: true);
         ResetMedia();
         sourceRevision++;
         image = null;
@@ -652,7 +663,7 @@ internal partial class SourceWindow : Window
 
     private void SourceAreaSizeChanged(object sender, SizeChangedEventArgs args)
     {
-        // Keep the live browser at its actual display size. Only the WPF ink layer is transformed.
+        // Fit once. Zoom transforms the browser and annotations together without reflow.
         var width = Math.Min(args.NewSize.Width, args.NewSize.Height * 16 / 9);
         SourceStage.Width = width;
         SourceStage.Height = width * 9 / 16;
@@ -713,6 +724,7 @@ internal partial class SourceWindow : Window
 
     private void ResourceMove(object sender, MouseEventArgs args)
     {
+        if (sourceZoom.Panning) return;
         var position = args.GetPosition(Drawing);
         if (args.LeftButton == MouseButtonState.Pressed)
             canvasClick.Move(position, SelectionUnit);

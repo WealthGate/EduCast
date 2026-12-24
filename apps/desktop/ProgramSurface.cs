@@ -10,7 +10,10 @@ namespace EduCast.Studio;
 
 internal sealed record ProgramLayers(BitmapSource? CameraOne = null, BitmapSource? CameraTwo = null,
     ClockReading? Clock = null, ImmutableArray<PublishedInstrument> Instruments = default,
-    SourceFrame? Source = null, Point? Pointer = null, Vector ClockOffset = default);
+    SourceFrame? Source = null, Point? Pointer = null, Vector ClockOffset = default, CanvasView? BoardView = null)
+{
+    public CanvasView View => Source is null ? BoardView ?? CanvasView.Fit : Source.View ?? CanvasView.Fit;
+}
 internal sealed record PublishedInstrument(Guid Id, bool Source, InstrumentDisplay Display);
 internal sealed record StudioFrame(ProgramFrame? Board, ProgramInk? LiveInk, ProgramLayers Layers, double MotionTime = 0);
 
@@ -52,6 +55,8 @@ internal sealed class ProgramSurface : Grid
 
     public void PresentLayers(ProgramLayers frame)
     {
+        if (frame.View != requested.View)
+            board.RenderTransform = new MatrixTransform(frame.View.MatrixFor(Width, Height));
         requested = frame;
         if (!black)
             layers.Present(frame);
@@ -83,10 +88,9 @@ internal sealed class ProgramSurface : Grid
 
         protected override void OnRender(DrawingContext dc)
         {
+            dc.PushTransform(new MatrixTransform(frame.View.MatrixFor(BoardSurface.BoardWidth, BoardSurface.BoardHeight)));
             if (frame.Source is { } source)
                 SourceSurface.Draw(dc, source.Image, source.Ink, time);
-            Camera(dc, frame.CameraOne, 936);
-            Camera(dc, frame.CameraTwo, 600);
             if (!frame.Instruments.IsDefaultOrEmpty)
             {
                 dc.PushClip(new RectangleGeometry(BoardSurface.Bounds));
@@ -101,6 +105,9 @@ internal sealed class ProgramSurface : Grid
                 DrawClock(dc, clock, frame.ClockOffset);
             if (frame.Source is null && frame.Pointer is { } pointer)
                 BoardSurface.DrawPointer(dc, pointer);
+            dc.Pop();
+            Camera(dc, frame.CameraOne, 936);
+            Camera(dc, frame.CameraTwo, 600);
         }
 
         private static void Camera(DrawingContext dc, BitmapSource? image, int x)

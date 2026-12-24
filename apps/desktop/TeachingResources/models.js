@@ -1,14 +1,14 @@
 // A face is a polygon in local x/y/z coordinates. Depth-sort after applying the viewing angles.
 const box = (x,y,z,w,h,d,colour) => {
   const vertices = Array.from({length:8},(_,i)=>[x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?d:-d)/2]);
-  return [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]].map(face=>({points:face.map(i=>vertices[i]),colour}));
+  return [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]].map(face=>({points:face.map(i=>vertices[i]),colour}));
 };
 const solidParts={
   Stand:[[-10,26,0,54,6,36],[-24,-2,0,4,55,4],[-4,-23,0,42,4,5]],
   Block:[[0,0,0,53,32,36]], Dice:[[0,0,0,40,40,40]],
   Rack:[[0,20,0,68,5,27],[-30,0,0,4,39,25],[30,0,0,4,39,25],[0,-17,-10,65,5,5],[0,-17,10,65,5,5]],
   Tray:[[0,10,0,65,3,42],[-32,4,0,3,12,42],[32,4,0,3,12,42],[0,4,20,65,12,3],[0,4,-20,65,12,3]],
-  Balance:[[0,16,0,60,12,39],[0,1,0,6,18,6],[0,-10,0,47,3,36]],
+  Balance:[[0,16,0,60,12,39],[0,1,0,6,18,6],[0,-10,0,47,3,36],[0,16,20,25,7,1]],
   Battery:[[0,0,0,55,36,30],[-16,-21,0,7,6,8],[16,-21,0,7,6,8]],
   Electrodes:[[-15,0,0,5,57,8],[15,0,0,5,57,8]],
   Resistor:[[0,0,0,40,12,12],[-32,0,0,25,2,2],[32,0,0,25,2,2]],
@@ -23,19 +23,94 @@ function modelProject(group) {
     return [x*Math.cos(yaw)+z*Math.sin(yaw),y*Math.cos(pitch)-depth*Math.sin(pitch),y*Math.sin(pitch)+depth*Math.cos(pitch)];
   };
 }
+const enamel = ["#aecad4","#475e78","#eab669","#7198a4"];
+const finishes = {
+  Battery:["#385571","#e45a45","#202f46"], Meter:["#365877","#d9f2e6","#e55643","#233345"],
+  Scope:["#57748b","#153f49","#e4ad55","#d7e8ed"], Hotplate:["#51778a","#263b50","#f28841"],
+  Board:["#fff4d7","#415168","#52798c"], Balance:["#42677e","#a1b5c6","#c5dbe2","#96f2da"],
+  Resistor:["#dbac71","#aabbcb","#aabbcb"], Transformer:["#536675","#536675","#657887","#657887","#db864b","#db864b"],
+  Rack:["#d8a36a"], Rule:["#e6bb73"], Paper:["#f6eedc"], Slide:["#a3ddeb"], Quadrat:["#4e9981"],
+  Microscope:["#29455d","#b1cad5","#a3bdc8","#354a62","#e2edf0","#263e58","#e5ab49","#e5ab49"]
+};
+
+// Compute light in camera space. Use the longest available edge pair at the poles.
+function shade(points,colour,glass) {
+  const [a,b,c,d]=points;
+  const u=c.map((v,i)=>v-a[i]), v=d.map((n,i)=>n-b[i]);
+  let x=u[1]*v[2]-u[2]*v[1], y=u[2]*v[0]-u[0]*v[2], z=u[0]*v[1]-u[1]*v[0];
+  const length=Math.hypot(x,y,z)||1;
+  x/=length; y/=length; z/=length;
+  const light=Math.max(0,-.48*x-.68*y+.55*z);
+  const gloss=Math.pow(Math.max(0,-.32*x-.19*y+.927*z),glass?22:12);
+  const highlight=glass ? .68*Math.pow(Math.max(0,-.45*x+.89*z),30) : .28*gloss;
+  const rgb=colour.slice(1).match(/../g).map(channel=>{
+    const base=parseInt(channel,16)*(.58+.54*light);
+    return Math.round(base+(255-base)*highlight);
+  });
+  return "rgb("+rgb.join(",")+")";
+}
+
+function detail(mesh,points,colour,width,fill="none"){
+  const line=svg("polyline");
+  line.setAttribute("points",points.map(([x,y])=>x.toFixed(2)+","+y.toFixed(2)).join(" "));
+  line.setAttribute("fill",fill); line.setAttribute("stroke",colour);
+  line.setAttribute("stroke-width",width); line.setAttribute("stroke-linejoin","round");
+  mesh.append(line);
+}
+
+function markings(mesh,key,project,profile){
+  if(profile){
+    for(const [radius,height] of [profile[0],profile.at(-1)]){
+      if(radius<1) continue;
+      const rim=Array.from({length:49},(_,i)=>project([radius*Math.cos(i*Math.PI/24),height,radius*Math.sin(i*Math.PI/24)]));
+      detail(mesh,rim,"#38647b",1.25);
+      detail(mesh,rim,"#d9faff",.48);
+    }
+    const scales={Beaker:[22,24,30,-26],Cylinder:[8,8,28,-32],Burette:[4,4,19,-36],Thermometer:[3,3,16,-30]};
+    if(scales[key]){
+      const [bottom,top,low,high]=scales[key];
+      for(let i=1;i<20;i++){
+        const r=bottom+(top-bottom)*i/20, h=low+(high-low)*i/20;
+        const tick=[0,.5,1].map(f=>{
+          const angle=1.9-f*(i%5===0?.78:.4);
+          return project([r*Math.cos(angle),h,r*Math.sin(angle)]);
+        });
+        if(tick[1][2]>project([0,h,0])[2]) detail(mesh,tick,"#204f64",i%5===0?1.1:.6);
+      }
+    }
+    return;
+  }
+  if(key==="Rule" && project([0,-1,0])[2]>0)
+    for(let i=-19;i<=19;i++)detail(mesh,[[2*i,-1.6,5],[2*i,-1.6,i%5?2:-2]].map(project),"#593f28",.7);
+  if(project([0,0,1])[2]<=0)return;
+  if(key==="Meter"){
+    const arc=Array.from({length:21},(_,i)=>[i*1.8-18,Math.pow(i-10,2)*.065-11,11.2]);
+    detail(mesh,arc.map(project),"#315463",1);
+    for(const [x,y,z] of arc.filter((_,i)=>i%2===0))
+      detail(mesh,[[x,y,z],[x*.91,y+2,z]].map(project),"#315463",.7);
+    detail(mesh,[[0,4,11.2],[7,-10,11.2]].map(project),"#d24532",1.4);
+  }
+  if(key==="Scope"){
+    const wave=Array.from({length:61},(_,i)=>project([-24+i*.6,-1+8*Math.sin(i*Math.PI/15),16.2]));
+    detail(mesh,wave,"#79ffd2",1.4);
+  }
+}
+
 function renderSolid(group) {
   const body=group.children[1], key=group.dataset.key, project=modelProject(group);
   body.querySelector(".wire")?.remove();
   const mesh=svg("g"); mesh.classList.add("wire"); body.append(mesh);
   const profile=profiles[key];
+  const glass=profile && !/^(Bung|Mortar|Crucible|Bucket|Bell|SourceDisc|Sphere|Burner)$/.test(key);
+  const palette=finishes[key] || enamel;
   let faces=[];
   if(profile){
     const ring=(r,h,i)=>[r*Math.cos(i*Math.PI/12),h,r*Math.sin(i*Math.PI/12)];
     for(let j=1;j<profile.length;j++)for(let i=0;i<24;i++){
-      faces.push({points:[ring(...profile[j-1],i),ring(...profile[j-1],i+1),ring(...profile[j],i+1),ring(...profile[j],i)],colour:"#a4d6d2"});
+      faces.push({points:[ring(...profile[j-1],i),ring(...profile[j-1],i+1),ring(...profile[j],i+1),ring(...profile[j],i)],colour:glass?"#a5e4fa":key==="Burner"?"#a0b9ca":"#ead6b8"});
     }
   }else if(solidParts[key]){
-    faces=solidParts[key].flatMap((part,i)=>box(...part,i%2?"#88b4b1":"#b7d7d1"));
+    faces=solidParts[key].flatMap((part,i)=>box(...part,palette[i%palette.length]));
   }else{
     // Project both contour planes and join corresponding points to reveal the instrument's thickness.
     const thickness=/Rule|Gauze|Cards|Photo|Triangle|Mirror|Quadrat|Leads|Thread/.test(key)?2:10;
@@ -44,24 +119,35 @@ function renderSolid(group) {
       const o=project([-50,-40,z]),x=project([-49,-40,z]),y=project([-50,-39,z]);
       return "matrix("+[x[0]-o[0],x[1]-o[1],y[0]-o[0],y[1]-o[1],o[0],o[1]].join(" ")+")";
     };
+    const paint=/Forceps|Fork|Clamp|Scalpel|Scissors|Spatula|Blade/.test(key)?"steel":
+      /Coil|Motor|Wire|Lamp|Fuse|Diode|Copper/.test(key)?"copper":"ceramic";
     const side=Math.sign(project([0,0,1])[2])||1;
     for(let i=0;i<=8;i++){
       const slice=svg("path");slice.setAttribute("d",apparatus[key]);
       slice.setAttribute("transform",transform((i/8-.5)*thickness*side));
-      slice.setAttribute("stroke",i===8?"#245957":"#68918d");
-      slice.setAttribute("stroke-width","1.6");slice.setAttribute("fill",i===8?"#c2e1d9":"#82aaa4");mesh.append(slice);
+      slice.setAttribute("stroke",i===8?"#233e53":"#526f80");
+      slice.setAttribute("stroke-width","1.6");slice.setAttribute("fill",i===8?"url(#"+paint+")":"#6c8998");mesh.append(slice);
     }
     return;
   }
   const projected=faces.map(face=>({...face,points:face.points.map(project)}));
   const depth=face=>face.points.reduce((sum,p)=>sum+p[2],0)/face.points.length;
   for(const face of projected.sort((a,b)=>depth(a)-depth(b))){
-    const polygon=svg("polygon");polygon.setAttribute("points",face.points.map(p=>p.slice(0,2).join(",")).join(" "));
-    polygon.setAttribute("fill",face.colour);polygon.setAttribute("stroke",profile?"#689b98":"#355e5a");polygon.setAttribute("stroke-width",profile?".55":"1");mesh.append(polygon);
+    const colour=shade(face.points,face.colour,glass);
+    const polygon=svg("polygon");
+    polygon.setAttribute("points",face.points.map(([x,y])=>x.toFixed(2)+","+y.toFixed(2)).join(" "));
+    polygon.setAttribute("fill",colour);
+    polygon.setAttribute("stroke",profile?colour:"#31485b");
+    polygon.setAttribute("stroke-width",profile?".45":".7");
+    if(glass)polygon.setAttribute("opacity",".57");
+    mesh.append(polygon);
   }
+  markings(mesh,key,project,profile);
   drawChart(group,project);
 }
 Object.assign(solidParts,{
+  Microscope:[[0,28,0,48,6,32],[15,7,0,7,38,9],[5,-13,0,26,6,9],[-5,7,0,36,3,23],
+    [-8,-17,0,11,21,11],[-8,-30,0,8,6,8],[-8,-4,0,6,6,6],[16,-5,7,8,8,5]],
   Scope:[[0,0,0,69,45,28],[-6,-1,15,41,30,2],[23,-9,16,7,5,4],[23,3,16,7,5,4]],
   Meter:[[0,0,0,58,40,19],[0,-5,10,44,21,2],[-17,22,0,6,6,7],[17,22,0,6,6,7]],
   Hotplate:[[0,12,0,63,15,46],[0,1,0,48,5,36],[18,13,24,6,5,4]],

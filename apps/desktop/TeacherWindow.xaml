@@ -188,11 +188,10 @@
 
                 <Border Grid.Row="1" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
                     CornerRadius="9" Padding="9" ClipToBounds="True">
-                    <ScrollViewer x:Name="BoardScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                        PanningMode="None" Focusable="False" PreviewMouseDown="StartPan" PreviewMouseMove="Pan"
-                        PreviewMouseUp="StopPan" LostMouseCapture="PanCaptureLost" PreviewMouseWheel="WheelZoom">
-                        <Border x:Name="BoardSlot" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Viewbox Stretch="Uniform">
+                    <ScrollViewer x:Name="BoardScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
+                        Focusable="False" PreviewMouseWheel="WheelZoom">
+                        <Border x:Name="BoardSlot" Background="Transparent" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Viewbox x:Name="BoardView" Stretch="Uniform">
                                 <Grid x:Name="BoardInput" Width="1280" Height="720" ClipToBounds="True"
                                     Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
                                     PreviewMouseLeftButtonDown="BoardDown" PreviewMouseMove="BoardMove"
@@ -211,9 +210,10 @@
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock x:Name="ToolHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <studio:ToolbarPanel Grid.Column="1">
-                        <Button Content="−" Click="ZoomOut" ToolTip="Zoom teacher board out"/>
-                        <Button x:Name="ZoomButton" Content="Fit" Click="FitBoard" ToolTip="Fit teacher board"/>
-                        <Button Content="+" Click="ZoomIn" ToolTip="Zoom teacher board in"/>
+                        <Button x:Name="BoardPan" Content="Zoom &amp; pan"/>
+                        <Button x:Name="BoardMinus" Content="−"/>
+                        <Button x:Name="ZoomButton" MinWidth="64" Content="Fit"/>
+                        <Button x:Name="BoardPlus" Content="+"/>
                     </studio:ToolbarPanel>
                 </Grid>
             </Grid>

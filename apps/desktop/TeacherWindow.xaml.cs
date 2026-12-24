@@ -80,9 +80,8 @@ public partial class TeacherWindow : Window
     private Shape? pendingArc;
     private ArcGesture? arcGesture;
     private BoardItem? boardGesture;
-    private Point? panStart;
-    private Vector panOffset;
-    private double zoom = 1;
+    private readonly CanvasZoom boardZoom;
+    private CanvasView takenView = CanvasView.Fit;
     private ItemVisibility newVisibility = ItemVisibility.Both;
     private bool newAnswer;
     private bool updating;
@@ -138,11 +137,7 @@ public partial class TeacherWindow : Window
         VisibilityChoice.SelectedValuePath = nameof(VisibilityOption.Value);
         VisibilityChoice.SelectedIndex = 0;
         BoardScroller.SizeChanged += (_, _) => SizeBoard();
-        BoardScroller.ScrollChanged += (_, args) =>
-        {
-            if (Math.Abs(args.ViewportWidthChange) > .1 || Math.Abs(args.ViewportHeightChange) > .1)
-                SizeBoard();
-        };
+        boardZoom = new(BoardSlot, BoardView, BoardPan, BoardMinus, ZoomButton, BoardPlus, RefreshStudioLayers);
         SourceInitialized += (_, _) =>
         {
             var source = (HwndSource)PresentationSource.FromVisual(this);
@@ -1295,78 +1290,23 @@ public partial class TeacherWindow : Window
         TeacherBoard.Mark(null);
     }
 
-    private void ZoomOut(object sender, RoutedEventArgs args) => Zoom(zoom / 1.25);
-    private void ZoomIn(object sender, RoutedEventArgs args) => Zoom(zoom * 1.25);
-    private void FitBoard(object sender, RoutedEventArgs args) => Zoom(1);
-
-    private void Zoom(double value)
-    {
-        zoom = Math.Clamp(value, 1, 4);
-        SizeBoard();
-    }
-
     private void SizeBoard()
     {
         if (!ready)
             return;
-        var width = BoardScroller.ActualWidth - (zoom > 1 ? SystemParameters.VerticalScrollBarWidth : 0);
-        var height = BoardScroller.ActualHeight - (zoom > 1 ? SystemParameters.HorizontalScrollBarHeight : 0);
-        var fitted = Math.Max(0, Math.Min(width, height * 16 / 9));
-        var boardWidth = Math.Floor(fitted * zoom);
+        var boardWidth = Math.Floor(Math.Min(BoardScroller.ActualWidth, BoardScroller.ActualHeight * 16 / 9));
         BoardSlot.Width = boardWidth;
         BoardSlot.Height = Math.Floor(boardWidth * 9 / 16);
         TeacherInstrument.ScaleControls(SelectionUnit);
         if (tool == Tool.Select && selectionDrag is null)
             TeacherBoard.Mark(BoardSelection.BoundsOf(CanvasSelection), handleUnit: SelectionUnit);
-        ZoomButton.Content = zoom == 1 ? "Fit" : $"{zoom:P0}";
-    }
-
-    private void StartPan(object sender, MouseButtonEventArgs args)
-    {
-        if (args.ChangedButton != MouseButton.Middle || zoom <= 1 || Mouse.Captured is not null)
-            return;
-        if (!BoardScroller.CaptureMouse())
-            return;
-        panStart = args.GetPosition(BoardScroller);
-        panOffset = new Vector(BoardScroller.HorizontalOffset, BoardScroller.VerticalOffset);
-        BoardScroller.Cursor = Cursors.ScrollAll;
-        args.Handled = true;
-    }
-
-    private void Pan(object sender, MouseEventArgs args)
-    {
-        if (panStart is not { } start)
-            return;
-        var delta = start - args.GetPosition(BoardScroller);
-        BoardScroller.ScrollToHorizontalOffset(panOffset.X + delta.X);
-        BoardScroller.ScrollToVerticalOffset(panOffset.Y + delta.Y);
-        args.Handled = true;
-    }
-
-    private void StopPan(object sender, MouseButtonEventArgs args)
-    {
-        if (args.ChangedButton != MouseButton.Middle || panStart is null)
-            return;
-        BoardScroller.ReleaseMouseCapture();
-        args.Handled = true;
-    }
-
-    private void PanCaptureLost(object sender, MouseEventArgs args)
-    {
-        panStart = null;
-        BoardScroller.ClearValue(CursorProperty);
     }
 
     private void WheelZoom(object sender, MouseWheelEventArgs args)
     {
-        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-        {
-            args.Handled = tool == Tool.Instrument && !mathOnSource && TryGaugeWheel(Pointer(args.GetPosition(BoardInput)), args.Delta,
+        if (!boardZoom.Panning && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && tool == Tool.Instrument && !mathOnSource)
+            args.Handled = TryGaugeWheel(Pointer(args.GetPosition(BoardInput)), args.Delta,
                 Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-            return;
-        }
-        Zoom(args.Delta > 0 ? zoom * 1.25 : zoom / 1.25);
-        args.Handled = true;
     }
 
     private IntPtr DisplayMessages(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -1587,6 +1527,7 @@ public partial class TeacherWindow : Window
 
     private ProgramLayers LiveStudioLayers(bool includeGestures = true) => studioLayers with
     {
+        BoardView = session.Live ? boardZoom.Current : takenView,
         Instruments = CurrentInstruments(),
         ClockOffset = session.Live
             ? includeGestures ? clockOffset : clockDrag?.Original ?? clockOffset : takenClockOffset,
@@ -1699,6 +1640,11 @@ public partial class TeacherWindow : Window
 
     private void Shortcuts(object sender, KeyEventArgs args)
     {
+        if (args.Key == Key.Escape && boardZoom.Reset())
+        {
+            args.Handled = true;
+            return;
+        }
         if (textEditor.Shortcut(args))
             return;
         var key = args.Key == Key.System ? args.SystemKey : args.Key;

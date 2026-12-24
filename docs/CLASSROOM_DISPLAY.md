@@ -11,7 +11,8 @@
 ## Teach
 
 - **Pen** and **Highlighter** use mouse, touch or Windows ink input. Color, thickness, smoothing and visibility are set at the start of the stroke. In **Live updates**, approved ink appears as you write. Press **Esc** to cancel an active stroke. Freeze, manual Take and PNG export use committed strokes.
-- Use the board's zoom buttons or **Ctrl+wheel** to zoom the teacher view. Drag with the middle mouse button to pan a zoomed board.
+- Click **Zoom & pan** on the board or teaching source to enlarge it. Drag with the left button and roll the wheel over a detail to zoom up to 5×. Press **Esc**, click **Exit zoom**, or click the percentage to fit the whole view.
+- To keep writing or using the resource while enlarged, use **+**, **−**, or **Ctrl+wheel** instead. Drag with the middle mouse button to pan. Live Program follows the framing of approved content. In manual mode, use **Take preview** to share the new framing.
 - **Ruler line** draws straight between drag endpoints. Hold **Shift** for 15° increments. **Compass circle** uses the drag length as radius. **Compass arc** uses the first drag to set center and radius, then a click to set the end. Hold **Shift** at the end for a counterclockwise sweep.
 - **Instruments…** places a movable teaching tool on the board. Use **Trace** with geometry guides and **Show on Program** to demonstrate an instrument to students. [Instrument guide](MATH_INSTRUMENTS.md)
 - In the equation editor, try `x^2 + 5x + 6 = 0`, `(a+b)/(c+d)`, `sqrt(x^2+y^2)`, `H_2SO_4`, or `matrix(1,2;3,4)`. Choose **Place on board**, then click the board. Use the object list and **Edit…** to revise a placed equation, text or graph. The graph editor accepts an expression in `x`, with optional `y =` and radian trigonometry.
