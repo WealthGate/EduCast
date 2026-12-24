@@ -56,6 +56,9 @@ internal static partial class Checks
         ExpectOpening(1542);
         var overlay = Find<FrameworkElement>(teacher, "TeacherInstrument");
         Pump();
+        Assert(!Pixel(student, 550, 245).SequenceEqual(paper), "new caliper missing from live Program");
+        Check("PublishInstrument", false);
+        Pump();
         Assert(Pixel(overlay, 550, 245)[3] > 0 && Pixel(student, 550, 245).SequenceEqual(paper),
             "private caliper was missing in preview or leaked to Program");
 

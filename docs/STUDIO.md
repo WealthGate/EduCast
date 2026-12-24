@@ -1,5 +1,7 @@
 # Teaching sources, cameras, classroom clock, and recording
 
+Built-in subject resources and new instruments start with **Show on Program** selected. In live mode, students can see the activity as soon as the resource loads. Clear the checkbox to hide it.
+
 ## Teach from a web page, file, or app window
 
 1. Use **Open…** on the board or **Open file…** in the teaching source window. HTML lessons, PDFs, and supported images open in the teaching browser. Supported audio and video files open in the media player. In the browser address bar you can enter a web address or paste a full file path. Keep supporting files such as scripts and images in the lesson folder.

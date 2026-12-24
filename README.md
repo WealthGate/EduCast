@@ -4,7 +4,7 @@ EduCast Studio is a Windows classroom preview with progressive ink and board obj
 
 Open **Studio & clock…** for a classroom clock, two camera previews, and clean Program recording. The EduCast release includes its media engine.
 
-Open **Instruments…** to put an interactive ruler, compass, protractor, set square, quadratic French curve, calculator, vernier caliper, or micrometer on the board or a teaching resource. Use **Add instrument** to combine tools and **Show on Program** to share them individually.
+Open **Instruments…** to put an interactive ruler, compass, protractor, set square, quadratic French curve, calculator, vernier caliper, or micrometer on the board or a teaching resource. Use **Add instrument** to combine tools. New instruments and built-in subject resources appear on live Program by default. Clear **Show on Program** to hide one.
 
 Choose **Violet**, **Ocean**, or **Daylight** from **Theme** to personalize the teacher workspace. The choice is saved for your next session. Toolbars wrap and spread controls across the window. Click **Instruments** to expand or collapse its settings. Use the canvas **×** control to remove the selected object, active instrument, or shared clock.
 

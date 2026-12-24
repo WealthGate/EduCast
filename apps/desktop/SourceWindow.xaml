@@ -18,6 +18,7 @@
                     <Button x:Name="SourceMinus" Content="−"/>
                     <Button x:Name="SourceFit" MinWidth="64" Content="Fit"/>
                     <Button x:Name="SourcePlus" Content="+"/>
+                    <studio:ZoomOptions x:Name="SourceZoomOptions"/>
                     <Button Content="Browser" Click="SelectBrowser"/>
                     <Button Content="Open file…" Click="ChooseFile"/>
                     <Button Content="Media file…" Click="SelectMediaFile"/>
@@ -97,25 +98,28 @@
                 <Grid x:Name="SourceStage" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True"
                       PreviewMouseMove="ResourceMove" MouseLeave="AnnotationLeave">
                     <Grid x:Name="SourceContent">
-                        <Grid x:Name="BrowserSlot"/>
-                        <Viewbox Stretch="Fill">
-                            <Grid x:Name="Viewport" Width="1280" Height="720" ClipToBounds="True">
-                                <studio:SourceSurface x:Name="Surface"/>
-                                <Grid x:Name="Drawing" Background="Transparent" PreviewMouseLeftButtonDown="AnnotationDown"
-                                      Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
-                                      PreviewMouseMove="AnnotationMove" PreviewMouseLeftButtonUp="AnnotationUp"
-                                      LostMouseCapture="AnnotationCaptureLost" PreviewMouseWheel="AnnotationWheel">
-                                    <studio:LiveInkCanvas x:Name="Input" Background="Transparent" StrokeCollected="CollectAnnotation"/>
+                        <Grid>
+                            <Grid x:Name="BrowserSlot"/>
+                            <Viewbox Stretch="Fill">
+                                <Grid x:Name="Viewport" Width="1280" Height="720" ClipToBounds="True">
+                                    <studio:SourceSurface x:Name="Surface"/>
+                                    <Grid x:Name="Drawing" Background="Transparent" PreviewMouseLeftButtonDown="AnnotationDown"
+                                          Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
+                                          PreviewMouseMove="AnnotationMove" PreviewMouseLeftButtonUp="AnnotationUp"
+                                          LostMouseCapture="AnnotationCaptureLost" PreviewMouseWheel="AnnotationWheel">
+                                        <studio:LiveInkCanvas x:Name="Input" Background="Transparent" StrokeCollected="CollectAnnotation"/>
+                                    </Grid>
+                                    <studio:AnnotationHitLayer x:Name="AnnotationHits" PreviewMouseLeftButtonDown="AnnotationDown"
+                                        PreviewMouseMove="AnnotationMove" PreviewMouseLeftButtonUp="AnnotationUp"
+                                        LostMouseCapture="AnnotationCaptureLost"/>
+                                    <studio:TeacherInstrumentSurface x:Name="SourceInstruments"/>
+                                    <studio:CanvasFeedback x:Name="AnnotationFeedback"/>
+                                    <Canvas x:Name="SourceTextOverlay"/>
                                 </Grid>
-                                <studio:AnnotationHitLayer x:Name="AnnotationHits" PreviewMouseLeftButtonDown="AnnotationDown"
-                                    PreviewMouseMove="AnnotationMove" PreviewMouseLeftButtonUp="AnnotationUp"
-                                    LostMouseCapture="AnnotationCaptureLost"/>
-                                <studio:TeacherInstrumentSurface x:Name="SourceInstruments"/>
-                                <studio:CanvasFeedback x:Name="AnnotationFeedback"/>
-                                <Canvas x:Name="SourceTextOverlay"/>
-                            </Grid>
-                        </Viewbox>
+                            </Viewbox>
+                        </Grid>
                     </Grid>
+                    <studio:ZoomOverview x:Name="SourceOverview"/>
                 </Grid>
             </Grid>
         </Border>

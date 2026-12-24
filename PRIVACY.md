@@ -13,7 +13,7 @@ This notice describes how the EduCast Studio Windows app handles information. Th
 
 ## What you share
 
-**Program** is the output available to students and to recording, conferencing, and streaming workflows. Teacher notes, teacher-only objects, and unrevealed answers stay out of Program. A teaching browser page, captured app window, or camera preview can appear in Program after you enable **Show on Program**. Check the visible content of a source before sharing it, including any personal information displayed by the source itself.
+**Program** is the output available to students and to recording, conferencing, and streaming workflows. Teacher notes, teacher-only objects, and unrevealed answers stay out of Program. Built-in teaching resources, practical benches, subject stopwatches and new instruments appear on live Program by default. The zoom overview stays in the teacher workspace. External web pages, local files, captured app windows and cameras require **Show on Program**. Check the visible content of a source before sharing it, including any personal information displayed by the source itself.
 
 A local recording can include audio from the microphone you select for that recording. When you start a live stream, EduCast sends Program video and the selected stream audio to the destinations you configure. The destination provider controls its own retention, access, and replay settings. If you share the **Online Program** window in another app, that app handles the resulting share.
 

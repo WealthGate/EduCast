@@ -190,32 +190,35 @@
                     CornerRadius="9" Padding="9" ClipToBounds="True">
                     <ScrollViewer x:Name="BoardScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
                         Focusable="False" PreviewMouseWheel="WheelZoom">
-                        <Border x:Name="BoardSlot" Background="Transparent" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Viewbox x:Name="BoardView" Stretch="Uniform">
-                                <Grid x:Name="BoardInput" Width="1280" Height="720" ClipToBounds="True"
-                                    Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
-                                    PreviewMouseLeftButtonDown="BoardDown" PreviewMouseMove="BoardMove"
-                                    PreviewMouseLeftButtonUp="BoardUp" LostMouseCapture="BoardCaptureLost" MouseLeave="BoardLeave">
-                                    <studio:BoardSurface x:Name="TeacherBoard"/>
-                                    <studio:LiveInkCanvas x:Name="DrawingInput" Background="Transparent" StrokeCollected="CollectInk"/>
-                                    <studio:TeacherInstrumentSurface x:Name="TeacherInstrument"/>
-                                    <studio:CanvasFeedback x:Name="BoardFeedback"/>
-                                    <Canvas x:Name="BoardTextOverlay"/>
-                                </Grid>
-                            </Viewbox>
-                        </Border>
+                        <Grid x:Name="BoardSlot" Background="Transparent" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid x:Name="BoardView">
+                                <Viewbox Stretch="Uniform">
+                                    <Grid x:Name="BoardInput" Width="1280" Height="720" ClipToBounds="True"
+                                        Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
+                                        PreviewMouseLeftButtonDown="BoardDown" PreviewMouseMove="BoardMove"
+                                        PreviewMouseLeftButtonUp="BoardUp" LostMouseCapture="BoardCaptureLost" MouseLeave="BoardLeave">
+                                        <studio:BoardSurface x:Name="TeacherBoard"/>
+                                        <studio:LiveInkCanvas x:Name="DrawingInput" Background="Transparent" StrokeCollected="CollectInk"/>
+                                        <studio:TeacherInstrumentSurface x:Name="TeacherInstrument"/>
+                                        <studio:CanvasFeedback x:Name="BoardFeedback"/>
+                                        <Canvas x:Name="BoardTextOverlay"/>
+                                    </Grid>
+                                </Viewbox>
+                            </Grid>
+                            <studio:ZoomOverview x:Name="BoardOverview"/>
+                        </Grid>
                     </ScrollViewer>
                 </Border>
-                <Grid Grid.Row="2" Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ToolHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                    <studio:ToolbarPanel Grid.Column="1">
+                <StackPanel Grid.Row="2" Margin="0,4,0,0">
+                    <TextBlock x:Name="ToolHint" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" VerticalAlignment="Center"/>
+                    <studio:ToolbarPanel>
                         <Button x:Name="BoardPan" Content="Zoom-n-Pan"/>
                         <Button x:Name="BoardMinus" Content="−"/>
                         <Button x:Name="ZoomButton" MinWidth="64" Content="Fit"/>
                         <Button x:Name="BoardPlus" Content="+"/>
+                        <studio:ZoomOptions x:Name="BoardZoomOptions"/>
                     </studio:ToolbarPanel>
-                </Grid>
+                </StackPanel>
             </Grid>
 
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent"/>

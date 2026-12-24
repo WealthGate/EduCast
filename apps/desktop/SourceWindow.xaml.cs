@@ -55,6 +55,8 @@ internal partial class SourceWindow : Window
     private int sourceRevision;
 
     private readonly CanvasZoom sourceZoom;
+    private string? pendingResource;
+    private bool sharingResource;
     public event Action<bool>? ProgramChanged;
 
     public SourceWindow(TeacherWindow teacher)
@@ -62,7 +64,8 @@ internal partial class SourceWindow : Window
         this.teacher = teacher;
         Owner = teacher;
         InitializeComponent();
-        sourceZoom = new(SourceStage, SourceContent, SourcePan, SourceMinus, SourceFit, SourcePlus, () =>
+        SourceZoomOptions.Share(teacher.BoardZoomOptions);
+        sourceZoom = new(SourceStage, SourceContent, SourcePan, SourceMinus, SourceFit, SourcePlus, SourceZoomOptions, SourceOverview, () =>
         {
             if (Publish.IsChecked == true) ProgramChanged?.Invoke(false);
         });
@@ -286,7 +289,7 @@ internal partial class SourceWindow : Window
         try
         {
             var (path, view) = resources.Open(resource);
-            OpenPage(page => page.OpenFile(path, view), path);
+            OpenPage(page => page.OpenFile(path, view), path, builtIn: true);
         }
         catch (Exception error) when (SourceError(error))
         {
@@ -357,7 +360,7 @@ internal partial class SourceWindow : Window
         Go(sender, args);
     }
 
-    private async void OpenPage(Action<BrowserLesson> navigate, string? file = null)
+    private async void OpenPage(Action<BrowserLesson> navigate, string? file = null, bool builtIn = false)
     {
         ShowBrowser();
         ResetSource();
@@ -380,6 +383,8 @@ internal partial class SourceWindow : Window
                     if (!browserMode)
                         return;
                     image = null;
+                    if (sharingResource && !resources.Contains(page.LocalFile))
+                        Unpublish();
                     ResetAnnotations();
                     Hint.Text = "Loading page…";
                 };
@@ -390,6 +395,13 @@ internal partial class SourceWindow : Window
                     Address.Text = page.Address;
                     Hint.Text = message;
                     browserFile = page.LocalFile;
+                    if (pendingResource is not null && page.Ready && resources.Contains(browserFile) &&
+                        string.Equals(pendingResource, browserFile, StringComparison.OrdinalIgnoreCase))
+                    {
+                        sharingResource = true;
+                        Publish.IsChecked = true;
+                    }
+                    pendingResource = null;
                     OpenInDesktopApp.Visibility = browserFile is null || resources.Contains(browserFile)
                         ? Visibility.Collapsed : Visibility.Visible;
                 };
@@ -397,7 +409,10 @@ internal partial class SourceWindow : Window
             }
             await browserInitialization!;
             if (!closed && revision == sourceRevision)
+            {
+                pendingResource = builtIn ? file : null;
                 navigate(browser);
+            }
         }
         catch (Exception error) when (SourceError(error) || error is WebView2RuntimeNotFoundException)
         {
@@ -497,6 +512,8 @@ internal partial class SourceWindow : Window
 
     private void Unpublish()
     {
+        pendingResource = null;
+        sharingResource = false;
         Publish.IsChecked = false;
         Publish.IsEnabled = image is not null;
         ProgramChanged?.Invoke(true);
@@ -504,7 +521,6 @@ internal partial class SourceWindow : Window
 
     private void ResetSource()
     {
-        sourceZoom.Reset(immediate: true);
         ResetMedia();
         sourceRevision++;
         image = null;
@@ -512,6 +528,7 @@ internal partial class SourceWindow : Window
         desktopFile = null;
         OpenInDesktopApp.Visibility = Visibility.Collapsed;
         Unpublish();
+        sourceZoom.Reset(immediate: true);
         capture?.Dispose();
         capture = null;
         UpdateInteract();
@@ -621,6 +638,7 @@ internal partial class SourceWindow : Window
 
     private void SetTool(Tool next, bool enableMarquee = false)
     {
+        sourceZoom.ResumeTeaching();
         if (next != Tool.Select)
             selectedIds = [];
         CancelAnnotation();
@@ -724,7 +742,7 @@ internal partial class SourceWindow : Window
 
     private void ResourceMove(object sender, MouseEventArgs args)
     {
-        if (sourceZoom.Panning) return;
+        if (sourceZoom.Panning || SourceOverview.IsMouseOver) return;
         var position = args.GetPosition(Drawing);
         if (args.LeftButton == MouseButtonState.Pressed)
             canvasClick.Move(position, SelectionUnit);

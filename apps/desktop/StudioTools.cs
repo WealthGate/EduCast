@@ -305,7 +305,12 @@ internal sealed class StudioTools : Window
         slot.Start.Content = "Start private preview";
     }
 
-    internal void SelectStopwatch() => clockMode.SelectedItem = ClockView.Stopwatch;
+    internal void SelectStopwatch()
+    {
+        clockMode.SelectedItem = ClockView.Stopwatch;
+        clockPublish.IsChecked = true;
+        Refresh();
+    }
 
     private bool ConfigureClock()
     {

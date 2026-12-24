@@ -82,7 +82,7 @@ internal sealed class ToolbarPanel : Panel
 internal sealed class ToolbarHeightLimit : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is double height ? Math.Max(140, height * .55) : 140d;
+        value is double height ? Math.Max(120, Math.Min(height * .55, height - 285)) : 140d;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         Binding.DoNothing;

@@ -4,7 +4,7 @@ Choose **Instruments…** on the board or in a teaching resource. Pick a type an
 
 ## Demonstrate to students
 
-Choose **Show on Program** for each instrument you want students to see. Handles, calibration lines, keypad, and history stay in the teacher workspace. A resource and its instruments appear on Program once the resource is shared. In manual mode, use **Take preview** after adjusting a published instrument. Freeze holds its pose. Clearing **Show on Program** or removing a tool hides it immediately, including while frozen. Blackout covers all Program layers.
+New instruments start with **Show on Program** selected. Handles, calibration lines, keypad, and history stay in the teacher workspace. A resource and its instruments appear on Program once the resource is shared. In manual mode, use **Take preview** after adjusting a published instrument. Freeze holds its pose. Clearing **Show on Program** or removing a tool hides it immediately, including while frozen. Blackout covers all Program layers.
 
 Completed constructions become editable lesson objects and can be undone. Board constructions follow the normal visibility and answer settings. **Remove tool** clears the active temporary instrument.
 

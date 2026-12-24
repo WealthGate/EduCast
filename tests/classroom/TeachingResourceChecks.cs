@@ -31,7 +31,7 @@ internal static partial class Checks
         Assert(!Directory.Exists(folder), "bundled resources should be removed when the workspace closes");
     }
 
-    private static void TeachingResourceBrowser(Application app, TeacherWindow teacher)
+    private static void TeachingResourceBrowser(Application app, TeacherWindow teacher, string[] args)
     {
         var subjects = Find<ComboBox>(teacher, "SubjectChoice");
         var tools = Find<ComboBox>(teacher, "SubjectTools");
@@ -53,7 +53,7 @@ internal static partial class Checks
             var publish = Find<CheckBox>(source, "Publish");
             WaitFor(() => publish.IsEnabled && slot.Children.OfType<WebView2CompositionControl>().SingleOrDefault()
                 ?.CoreWebView2?.DocumentTitle == title, () => $"could not open {title}. {Find<TextBlock>(source, "Hint").Text}");
-            Assert(source.PublishedFrame(false) is null, "a bundled teaching resource opened on Program without permission");
+            WaitFor(() => source.PublishedFrame(false) is not null, () => $"missing shared resource {title}");
             return slot.Children.OfType<WebView2CompositionControl>().Single();
         }
 
@@ -69,6 +69,17 @@ internal static partial class Checks
         {
             var map = Open(BoardSubject.Geography, 0, "World atlas");
             var content = Find<Grid>(source!, "SourceContent");
+            var settings = Find<ZoomOptions>(source!, "SourceZoomOptions");
+            settings.Speed.SelectedIndex = 0;
+            settings.Follow.IsChecked = true;
+            Pump();
+            var boardSettings = Find<ZoomOptions>(teacher, "BoardZoomOptions");
+            Assert(boardSettings.Follow.IsChecked == true && boardSettings.Duration == 1050);
+            settings.Follow.IsChecked = false;
+            settings.Speed.SelectedIndex = 1;
+            var share = Find<CheckBox>(source!, "Publish");
+            share.IsChecked = false;
+            share.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Click(source!, "SourcePlus");
             WaitFor(() => content.RenderTransform.Value.M11 == 1.3, () => "resource zoom did not finish");
             Assert(source!.PublishedFrame(false) is null, "zoom published an unapproved resource");
@@ -101,6 +112,15 @@ internal static partial class Checks
                 """, "the globe did not open in orthographic mode");
 
             var bench = Open(BoardSubject.IntegratedScience, 0, "CSEC practical bench");
+            Click(source, "SourcePlus");
+            WaitFor(() => source.PublishedFrame(false)?.View?.Scale == 1.3, () => "bench framing missing on Program");
+            var overview = Find<ZoomOverview>(source, "SourceOverview");
+            Assert(overview.IsVisible && overview.ActualWidth > 0);
+            var capture = Array.IndexOf(args, "--capture-layouts");
+            if (capture >= 0 && capture + 1 < args.Length)
+                SaveView(source, Path.Combine(args[capture + 1], "zoom-bench.png"));
+            Click(source, "SourceFit");
+            WaitFor(() => !overview.IsVisible, () => "bench overview remained visible at fit");
             CheckPage(bench, "triggers.get(stock).click(); picker.open", "the apparatus menu did not open");
             var until = DateTime.UtcNow.AddSeconds(1);
             WaitFor(() => DateTime.UtcNow >= until, () => "waiting for teaching preview frames");

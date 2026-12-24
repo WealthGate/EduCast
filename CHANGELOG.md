@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- Choose **Zoom-n-Pan**, then click the part of the board or resource to enlarge. Choose Slow, Normal or Fast and turn on **Follow mouse** to pan as you teach.
+- See the full canvas in a teacher-only overview while zoomed. Click or drag in it to move the highlighted area. Select a pen or interaction tool to teach without losing your framing.
+- Built-in teaching resources, apparatus, subject stopwatches and new instruments start with sharing enabled. Clear **Show on Program** to hide them. External pages, files, cameras and captured windows still start private.
+
 ## 0.16.1
 
 - Choose **Zoom-n-Pan** and click a detail to glide toward it on the board or teaching source. Zoom now eases in and out, and dragging smooths out small hand movements for live viewers and recordings.

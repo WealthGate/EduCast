@@ -18,6 +18,7 @@ public partial class TeacherWindow
         public string Label { get; } = label;
         public bool Source { get; } = source;
         public InstrumentDisplay Display { get; set; } = display;
+        public bool Share { get; set; } = true;
         public InstrumentDisplay? Published { get; set; }
         public bool Trace { get; set; }
         public bool LabelLength { get; set; }
@@ -197,7 +198,7 @@ public partial class TeacherWindow
         ConfigureGaugeControls();
         TraceInstrument.IsEnabled = pose?.CanTrace == true;
         TraceInstrument.IsChecked = item?.Trace == true;
-        PublishInstrument.IsChecked = item?.Published is not null;
+        PublishInstrument.IsChecked = item?.Share == true;
         RulerInches.IsChecked = pose?.Inches == true;
         RulerLabels.IsChecked = item?.LabelLength == true;
         RulerControls.Visibility = pose?.Kind == InstrumentKind.Ruler ? shown : hidden;
@@ -286,14 +287,18 @@ public partial class TeacherWindow
     private void ChangeInstrumentPublication(object sender, RoutedEventArgs args)
     {
         if (activeInstrument is not null)
-            activeInstrument.Published = PublishInstrument.IsChecked == true ? activeInstrument.Display : null;
+            activeInstrument.Share = PublishInstrument.IsChecked == true;
         RefreshMathInstrument();
     }
 
     private void RefreshMathInstrument(bool publish = false)
     {
-        foreach (var item in instruments.Where(item => item.Published is not null))
-            item.Published = session.Live || publish ? item.Display : ConcealGaugeReading(item.Published, item.Display);
+        foreach (var item in instruments)
+        {
+            if (!item.Share) item.Published = null;
+            else if (session.Live || publish) item.Published = item.Display;
+            else if (item.Published is not null) item.Published = ConcealGaugeReading(item.Published, item.Display);
+        }
 
         RefreshTeacherOverlays();
         RefreshStudioLayers();

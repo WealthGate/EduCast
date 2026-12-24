@@ -12,7 +12,7 @@ Choose a subject above the board, then select a tool from the list beside it and
 
 ## World map and globe
 
-In **Geography**, choose **World map** or **World globe**, then **Use tool**. Drag to pan or rotate. Use the wheel or **+** and **−** to zoom. Search for a country, territory, or city to centre it. Use **Labels** and **Grid** to change the view. Choose **Show on Program** to share the atlas with the class.
+In **Geography**, choose **World map** or **World globe**, then **Use tool**. Drag to pan or rotate. Use the wheel or **+** and **−** to zoom. Search for a country, territory, or city to centre it. Use **Labels** and **Grid** to change the view. The atlas starts with **Show on Program** selected.
 
 The offline atlas uses the 1:50 million Natural Earth v5.1.2 vector release. Its generalized borders reflect Natural Earth’s de facto conventions, and dashed lines show its mapped disputes and claims. Some labels follow current UN naming, including **Türkiye** and **Naoero**. Search also accepts their former names. For street detail and a more recently maintained map, choose **Open current area in OpenStreetMap**. This opens an online teaching source. [Natural Earth data and terms](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/), [Natural Earth v5.1.2 files](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson), [UN member states](https://www.un.org/about-us/member-states), [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
 
@@ -23,7 +23,7 @@ Natural Earth’s map data is public domain. The projection code uses D3 Geo 3.1
 - **Simple pendulum** measures a simulated period and compares it with the small-angle formula. Adjust length, gravity or release angle to start a new run. [Pendulum model](https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums)
 - **Quadrat sampling** lets you place a square in a simulated field and record the number of plants inside it. Take several random samples and compare counts per square metre. [Quadrat method](https://openstax.org/books/biology-2e/pages/45-1-population-demography)
 - **Measuring cylinder** lets you set or randomize a water level on a 100 mL scale and reveal the reading at the bottom of the meniscus. [Graduated cylinder readings](https://openstax.org/books/chemistry-2e/pages/1-5-measurement-uncertainty-accuracy-and-precision)
-- **Stopwatch** opens the classroom clock in stopwatch mode. Use **Start**, **Pause**, and **Reset** in Studio. Choose **Show clock on Program** when the class should see it.
+- **Stopwatch** opens the classroom clock in stopwatch mode. Use **Start**, **Pause**, and **Reset** in Studio. The subject stopwatch opens with **Show clock on Program** selected. Clear it to hide the clock.
 
 ## Type chemistry
 
@@ -49,7 +49,7 @@ Choose a paper pattern and **Board color…** independently. Use a preset or ent
 
 ## CSEC practical bench
 
-Choose Chemistry, Biology, Physics or IntegratedScience in the subject selector, choose **CSEC practical bench**, and open the subject tool. The teaching source opens privately. Use the normal source publishing control when the bench is ready for students.
+Choose Chemistry, Biology, Physics or IntegratedScience in the subject selector, choose **CSEC practical bench**, and open the subject tool. The bench and apparatus appear automatically on live Program. Clear **Show on Program** to hide them. In manual mode, use **Take preview** when ready.
 
 Choose a practical to lay out its apparatus and display the observation or measurement aim. Drag an item, or focus it and use the arrow keys. Select an item to rotate, enlarge, shrink or remove it. Add extra apparatus from the stock selector. Apparatus opens in a schematic 3D view. Use **Turn** and **Tilt** to inspect it, or switch to its diagram. The apparatus picker stays open while you search. Choose an equipment collection to narrow it to the current subject. Some objects use extruded outlines, and charts and virtual radiation sources are teaching representations. Changing the practical or resetting the layout restores its starting kit.
 

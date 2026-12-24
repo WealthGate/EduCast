@@ -512,11 +512,26 @@ internal static partial class Checks
         Click(teacher, "ZoomButton");
         WaitFor(() => view.RenderTransform.Value.IsIdentity, () => "board fit did not finish");
         Click(teacher, "BoardPan");
+        Pump();
+        Assert(view.RenderTransform.Value.IsIdentity, "Zoom-n-Pan moved before the teacher chose a target");
+        var options = Find<ZoomOptions>(teacher, "BoardZoomOptions");
+        options.Speed.SelectedIndex = 2;
+        Assert(options.Duration == 320);
+        teacher.boardZoom.Focus(new Point(.75, .25));
         WaitFor(() => view.RenderTransform.Value.M11 == 2, () => "mouse pan did not zoom");
+        var overview = Find<ZoomOverview>(teacher, "BoardOverview");
+        Assert(overview.IsVisible && teacher.boardZoom.Current == new CanvasView(2, -1, 0));
+        var focus = new CanvasView(2, -.5, -.5);
+        Assert(focus.Track(new Point(.5, .5), new Point(1, 0)) == new CanvasView(2, -1, 0));
+        Assert(focus.Frame(new Point(.75, .25)) == new CanvasView(2, -1, 0));
+        options.Speed.SelectedIndex = 1;
         Assert(!view.IsHitTestVisible, "pan mode must not draw on the board");
+        Click(teacher, "PenButton");
+        Assert(view.IsHitTestVisible && overview.IsVisible, "choosing a pen should retain the framing");
         teacher.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(teacher),
             Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         WaitFor(() => view.RenderTransform.Value.IsIdentity && view.IsHitTestVisible, () => "Esc did not restore the board");
+        Assert(!overview.IsVisible);
         var clean = Pixel(program, 200, 200);
         AppearanceChecks(app, teacher, program, appearancePath);
         Click(teacher, "TypeButton");
@@ -662,7 +677,7 @@ internal static partial class Checks
             TeachingSources(app, teacher, program, args[sources + 1]);
         }
         if (sources >= 0 || args.Contains("--teaching-resources"))
-            TeachingResourceBrowser(app, teacher);
+            TeachingResourceBrowser(app, teacher, args);
         var capture = Array.IndexOf(args, "--capture");
         if (capture >= 0 && capture + 1 < args.Length)
         {
@@ -740,6 +755,9 @@ internal static partial class Checks
         Click(teacher, "MathToolsButton");
         var overlay = Find<FrameworkElement>(teacher, "TeacherInstrument");
         Assert(Pixel(overlay, 650, 410)[3] > 0, "teacher ruler is missing");
+        Assert(!Pixel(student, 650, 410).SequenceEqual(paper), "new ruler missing from live Program");
+        Check(teacher, "PublishInstrument", false);
+        Pump();
         Assert(Pixel(student, 650, 410).SequenceEqual(paper), "private ruler leaked");
         Check(teacher, "PublishInstrument", true);
         Pump();
@@ -832,6 +850,7 @@ internal static partial class Checks
         Click(teacher, "RemoveInstrumentButton");
         choice.SelectedIndex = 7;
         Click(teacher, "AddInstrumentButton");
+        Check(teacher, "PublishInstrument", false);
         Check(teacher, "ShowCalculatorKeys", true);
         var keys = Find<Panel>(teacher, "CalculatorKeys").Children.OfType<Button>().ToArray();
         foreach (var value in new[] { "7", "+", "2" })

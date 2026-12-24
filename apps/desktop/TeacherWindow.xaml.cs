@@ -80,7 +80,7 @@ public partial class TeacherWindow : Window
     private Shape? pendingArc;
     private ArcGesture? arcGesture;
     private BoardItem? boardGesture;
-    private readonly CanvasZoom boardZoom;
+    internal readonly CanvasZoom boardZoom;
     private CanvasView takenView = CanvasView.Fit;
     private ItemVisibility newVisibility = ItemVisibility.Both;
     private bool newAnswer;
@@ -137,7 +137,7 @@ public partial class TeacherWindow : Window
         VisibilityChoice.SelectedValuePath = nameof(VisibilityOption.Value);
         VisibilityChoice.SelectedIndex = 0;
         BoardScroller.SizeChanged += (_, _) => SizeBoard();
-        boardZoom = new(BoardSlot, BoardView, BoardPan, BoardMinus, ZoomButton, BoardPlus, RefreshStudioLayers);
+        boardZoom = new(BoardSlot, BoardView, BoardPan, BoardMinus, ZoomButton, BoardPlus, BoardZoomOptions, BoardOverview, RefreshStudioLayers);
         SourceInitialized += (_, _) =>
         {
             var source = (HwndSource)PresentationSource.FromVisual(this);
@@ -850,6 +850,7 @@ public partial class TeacherWindow : Window
 
     private void SetTool(Tool choice)
     {
+        boardZoom.ResumeTeaching();
         tool = choice;
         DrawingInput.EditingMode = IsInkTool(choice)
             ? InkCanvasEditingMode.Ink : InkCanvasEditingMode.None;
