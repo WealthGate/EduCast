@@ -255,6 +255,7 @@
                         </studio:ToolbarPanel>
                         <studio:ToolbarPanel>
                             <Button x:Name="StudioButton" Content="Studio &amp; clock…" Click="OpenStudio"/>
+                            <Button x:Name="PauseRecordingButton" Content="Pause" Visibility="Collapsed" Click="ToggleRecordingPause"/>
                             <Button x:Name="RecordingButton" Content="Record…" Click="RecordingAction"/>
                             <Button x:Name="LiveStreamButton" Content="Live stream…" Click="OpenLiveBroadcast"/>
                             <Button Content="Online window…" Click="OpenBroadcastSetup" ToolTip="Share a clean window in a video meeting"/>

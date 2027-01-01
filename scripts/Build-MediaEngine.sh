@@ -24,7 +24,7 @@ fi
   --extra-ldflags=-static \
   --enable-protocol=file,pipe,tcp,rtmp,rtmps,tls \
   --enable-indev=dshow,lavfi \
-  --enable-demuxer=avi,flv,mov,matroska,mp3,wav,aac,rawvideo \
+  --enable-demuxer=concat,avi,flv,mov,matroska,mp3,wav,aac,rawvideo \
   --enable-muxer=avi,flv,mp4,rawvideo,pcm_s16le,null \
   --enable-decoder=rawvideo,wrapped_avframe,h264,hevc,mpeg4,mjpeg,vp8,vp9,av1,aac,alac,mp3,opus,vorbis,flac,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_u8,pcm_alaw,pcm_mulaw \
   --enable-encoder=rawvideo,wrapped_avframe,h264_mf,aac,pcm_s16le \

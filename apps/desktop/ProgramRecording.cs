@@ -47,23 +47,157 @@ internal sealed class ProgramVideoRenderer(RecordingProfile profile)
 
 internal sealed class ProgramRecording
 {
-    private readonly PeriodicTimer ticks;
-    private readonly Stopwatch time = Stopwatch.StartNew();
+    private readonly Stopwatch time = new();
+    private readonly object gate = new();
+    private RecordingSegment segment;
+    private TaskCompletionSource<bool>? pending;
+    private bool stopped;
 
     internal ProgramRecording(string ffmpeg, string destination, RecordingProfile profile, Func<Task<byte[]>> capture,
         MicrophoneDevice? microphone = null)
         : this(ffmpeg, destination, profile, capture, microphone is null ? [] :
-            ["-f", "dshow", "-audio_buffer_size", "50", "-analyzeduration", "1", "-i", $"audio={microphone.Id}"]) { }
+            ["-f", "dshow", "-audio_buffer_size", "50", "-analyzeduration", "1", "-i", $"audio={microphone.Id}"])
+    { }
 
     internal ProgramRecording(string ffmpeg, string destination, RecordingProfile profile, Func<Task<byte[]>> capture,
         string[] audioInput)
     {
-        var partial = Path.Combine(Path.GetDirectoryName(destination)!,
-            $".{Path.GetFileNameWithoutExtension(destination)}-{Guid.NewGuid():N}.partial.mp4");
         IncludesAudio = audioInput.Length > 0;
-        string[] videoQueue = IncludesAudio ? ["-xerror", "-thread_queue_size", "2"] : [];
-        string[] inputs = IncludesAudio ? ["-thread_queue_size", "64", .. audioInput] : [];
-        string[] audio = IncludesAudio
+        var folder = Path.GetDirectoryName(destination)!;
+        var id = Guid.NewGuid().ToString("N");
+        var parts = new List<string>();
+        RecordingSegment Start()
+        {
+            var path = Path.Combine(folder, $"{id}-{parts.Count}.partial.mp4");
+            parts.Add(path);
+            return new RecordingSegment(ffmpeg, path, profile, capture, audioInput);
+        }
+
+        segment = Start();
+        time.Start();
+        Completion = RunAsync();
+
+        async Task<string> RunAsync()
+        {
+            try
+            {
+                while (true)
+                {
+                    await segment.Completion.ConfigureAwait(false);
+                    Task<bool>? decision;
+                    lock (gate)
+                        decision = pending?.Task;
+                    if (decision is null || !await decision.ConfigureAwait(false))
+                        break;
+                    lock (gate)
+                    {
+                        if (stopped)
+                            break;
+                        segment = Start();
+                        pending = null;
+                        time.Start();
+                    }
+                }
+                if (parts.Count == 1)
+                    File.Move(parts[0], destination, overwrite: true);
+                else
+                    await JoinAsync(ffmpeg, parts, destination).ConfigureAwait(false);
+                return destination;
+            }
+            catch (Exception error) when (parts.Count > 1 || File.Exists(parts[0]))
+            {
+                throw new IOException($"{error.Message} Recording parts retained in {folder} ({id}).", error);
+            }
+            finally
+            {
+                lock (gate)
+                {
+                    stopped = true;
+                    time.Stop();
+                }
+            }
+        }
+    }
+
+    internal TimeSpan Elapsed { get { lock (gate) return time.Elapsed; } }
+    internal bool IsPaused { get { lock (gate) return pending != null; } }
+    internal bool IncludesAudio { get; }
+    internal Task<string> Completion { get; }
+
+    internal void Pause()
+    {
+        lock (gate)
+        {
+            if (stopped || pending != null)
+                return;
+            pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            time.Stop();
+            segment.Stop();
+        }
+    }
+
+    internal void Resume()
+    {
+        lock (gate)
+            pending?.TrySetResult(true);
+    }
+
+    internal void Stop()
+    {
+        lock (gate)
+        {
+            stopped = true;
+            time.Stop();
+            pending?.TrySetResult(false);
+            segment.Stop();
+        }
+    }
+
+    private static async Task JoinAsync(string ffmpeg, List<string> parts, string destination)
+    {
+        // Only generated ASCII basenames go into the concat file.
+        var list = parts[0] + ".txt";
+        var output = parts[0] + ".joined.mp4";
+        try
+        {
+            await File.WriteAllLinesAsync(list, parts.Select(path => $"file {Path.GetFileName(path)}"));
+            using var process = FfmpegMedia.Start(ffmpeg,
+                ["-v", "error", "-nostdin", "-n", "-f", "concat", "-auto_convert", "0", "-i", list,
+                    "-map", "0", "-c", "copy", output]);
+            var errors = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            if (process.ExitCode != 0)
+                throw new IOException(await errors);
+            File.Move(output, destination, overwrite: true);
+            foreach (var part in parts)
+                Cleanup(part);
+        }
+        finally
+        {
+            Cleanup(list);
+            Cleanup(output);
+        }
+
+        static void Cleanup(string path)
+        {
+            try { File.Delete(path); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { App.Log(error); }
+        }
+    }
+}
+
+internal sealed class RecordingSegment
+{
+    private readonly PeriodicTimer ticks;
+    private readonly Stopwatch time = Stopwatch.StartNew();
+
+    internal RecordingSegment(string ffmpeg, string partial, RecordingProfile profile, Func<Task<byte[]>> capture,
+        string[] audioInput)
+    {
+        var includesAudio = audioInput.Length > 0;
+        string[] videoQueue = includesAudio ? ["-xerror", "-thread_queue_size", "2"] : [];
+        string[] inputs = includesAudio ? ["-thread_queue_size", "64", .. audioInput] : [];
+        string[] audio = includesAudio
             ? ["-map", "1:a:0", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k",
                 "-af", "aresample=async=1000:first_pts=0", "-shortest", "-abort_on", "empty_output_stream"]
             : ["-an"];
@@ -79,15 +213,19 @@ internal sealed class ProgramRecording
                 .. video,
                 "-g", (profile.Fps * 2).ToString(), "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", partial], input: true);
         ticks = new PeriodicTimer(TimeSpan.FromSeconds(1d / profile.Fps));
-        Completion = Task.Run(() => RecordAsync(process, partial, destination, profile, capture));
+        Completion = Task.Run(() => RecordAsync(process, partial, profile, capture));
     }
 
-    internal TimeSpan Elapsed => time.Elapsed;
-    internal bool IncludesAudio { get; }
     internal Task<string> Completion { get; }
-    internal void Stop() => ticks.Dispose();
+    private volatile bool stopping;
 
-    private async Task<string> RecordAsync(Process process, string partial, string destination,
+    internal void Stop()
+    {
+        stopping = true;
+        ticks.Dispose();
+    }
+
+    private async Task<string> RecordAsync(Process process, string partial,
         RecordingProfile profile, Func<Task<byte[]>> capture)
     {
         var errors = process.StandardError.ReadToEndAsync();
@@ -98,6 +236,8 @@ internal sealed class ProgramRecording
             do
             {
                 var frame = await capture().ConfigureAwait(false);
+                if (stopping && framesWritten > 0)
+                    break;
                 if (frame.Length != profile.Width * profile.Height * 4)
                     throw new InvalidDataException("The encoder received an invalid frame size.");
                 var due = (long)(time.Elapsed.TotalSeconds * profile.Fps) + 1;
@@ -119,8 +259,8 @@ internal sealed class ProgramRecording
             await process.WaitForExitAsync(finalizeTimeout.Token).ConfigureAwait(false);
             if (process.ExitCode != 0)
                 throw new IOException("FFmpeg exited with an error.");
-            File.Move(partial, destination, overwrite: true);
-            return destination;
+
+            return partial;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationCanceledException)
         {

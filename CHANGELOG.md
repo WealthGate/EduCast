@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- Pause and resume Program recordings from a small, movable teacher-only control bar. Pausing stops microphone recording and the timer. Stop saves one MP4 without the paused intervals, even while paused.
+
 ## 0.17.1
 
 - EduCast opens centered on the launch display at 99.5% of its width and 100% of its height. The teacher workspace keeps controls clear of the taskbar and scales down on smaller screens.

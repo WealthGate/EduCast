@@ -39,9 +39,32 @@ internal static partial class Checks
         Assert(samples.SequenceEqual(new byte[] { 0xff, 0x7f, 0x00, 0x80 }));
     }
 
+    private static void PauseRecording(string engine, string directory)
+    {
+        var destination = Path.Combine(directory, "paused recording.mp4");
+        var profile = RecordingProfile.Options[0];
+        var frame = new byte[profile.Width * profile.Height * 4];
+        var recording = new ProgramRecording(engine, destination, profile, () => Task.FromResult(frame),
+            ["-re", "-f", "lavfi", "-i", "sine=f=440:r=48000"]);
+        Thread.Sleep(1100);
+        recording.Pause();
+        var paused = recording.Elapsed;
+        Thread.Sleep(1200);
+        Assert(recording.IsPaused && recording.Elapsed == paused);
+        recording.Resume();
+        Assert(SpinWait.SpinUntil(() => !recording.IsPaused, 15000));
+        Thread.Sleep(1100);
+        recording.Pause();
+        recording.Stop();
+        Assert(recording.Completion.WaitAsync(TimeSpan.FromSeconds(25)).GetAwaiter().GetResult() == destination);
+        RunEngine(engine, ["-v", "error", "-xerror", "-i", destination, "-map", "0:v", "-map", "0:a", "-f", "null", "-"]);
+        Console.WriteLine("PASS  Pause, resume and finish while paused with audio");
+    }
+
     private static void Streaming(string executable) => InTemporaryDirectory(directory =>
     {
         var engine = Path.GetFullPath(executable);
+        PauseRecording(engine, directory);
         var builtIn = Path.GetFileName(engine).Equals("EduCast.Media.exe", StringComparison.OrdinalIgnoreCase);
         var clip = Path.Combine(directory, "teaching-clip.mp4");
         RunEngine(engine, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",

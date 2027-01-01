@@ -56,6 +56,7 @@ public partial class TeacherWindow : Window
     private ProgramLayers visibleLayers = new();
     private ProgramLayers? frozenLayers;
     private StudioTools? studio;
+    private RecordingBar? recordingBar;
     private ProgramRecording? recording;
     private readonly DispatcherTimer recordingClock;
     private bool stoppingRecording;
@@ -1602,6 +1603,13 @@ public partial class TeacherWindow : Window
                 microphone);
             recording = job;
             recordingClock.Start();
+            recordingBar = new RecordingBar(job, ToggleRecordingPause, StopRecording)
+            {
+                Left = Left + 16,
+                Top = Top + 16
+            };
+            recordingBar.Closed += (_, _) => recordingBar = null;
+            recordingBar.Show();
             studio?.SetRecording(active: true);
             studio?.Report(microphone is null ? "Recording the clean Program without audio."
                 : $"Recording the clean Program with {microphone.Name}. Freeze and blackout affect video only.");
@@ -1617,12 +1625,24 @@ public partial class TeacherWindow : Window
         }
     }
 
+    private void ToggleRecordingPause(object sender, RoutedEventArgs args)
+    {
+        if (recording is null || stoppingRecording)
+            return;
+        if (recording.IsPaused)
+            recording.Resume();
+        else
+            recording.Pause();
+        RefreshRecordingStatus();
+    }
+
     private void StopRecording()
     {
         if (recording is null || stoppingRecording)
             return;
         stoppingRecording = true;
         recording.Stop();
+        recordingBar?.Close();
         studio?.SetRecording(active: true, finishing: true);
         RefreshRecordingStatus();
     }
@@ -1630,8 +1650,10 @@ public partial class TeacherWindow : Window
     private void RefreshRecordingStatus()
     {
         RecordingButton.Content = recording is null ? "Record…" : stoppingRecording ? "Finishing…" :
-            $"● REC{(recording.IncludesAudio ? " + mic" : "")} {recording.Elapsed:hh\\:mm\\:ss} · Stop";
+            $"{(recording.IsPaused ? "Paused" : "● REC")}{(recording.IncludesAudio ? " + mic" : "")} {recording.Elapsed:hh\\:mm\\:ss} · Stop";
         RecordingButton.IsEnabled = !stoppingRecording;
+        PauseRecordingButton.Visibility = recording is null || stoppingRecording ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+        PauseRecordingButton.Content = recording?.IsPaused == true ? "Resume" : "Pause";
         if (recording is null)
         {
             RecordingButton.ClearValue(Control.BackgroundProperty);
@@ -1639,6 +1661,7 @@ public partial class TeacherWindow : Window
         }
         else
         {
+            recordingBar?.Refresh(recording);
             RecordingButton.Background = Brushes.Firebrick;
             RecordingButton.Foreground = Brushes.White;
         }
@@ -1663,6 +1686,7 @@ public partial class TeacherWindow : Window
         }
         finally
         {
+            recordingBar?.Close();
             recording = null;
             stoppingRecording = false;
             recordingClock.Stop();

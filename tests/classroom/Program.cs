@@ -1112,6 +1112,7 @@ internal static partial class Checks
             Console.WriteLine($"      FFprobe verified H.264 at {profile.Width} × {profile.Height} at {profile.Fps} fps.");
         }
         RecordingAudioSmoke(ffmpeg, ffprobe, directory);
+        PauseRecording(ffmpeg, directory);
     });
 
     private static void RecordingAudioSmoke(string ffmpeg, string ffprobe, string directory)
