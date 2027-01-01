@@ -59,7 +59,7 @@ internal sealed class CanvasClick
         pending = null;
     }
 
-    private void FinishSingle()
+    internal void FinishSingle()
     {
         var action = pending;
         Clear();

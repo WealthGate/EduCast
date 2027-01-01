@@ -15,6 +15,7 @@ internal sealed record Display(string Device, int Left, int Top, int Width, int 
 
 internal static class WindowsDisplays
 {
+    public const int SettingsChange = 0x001A;
     public const int DisplayChange = 0x007E;
     public const int DpiChange = 0x02E0;
 
@@ -35,14 +36,62 @@ internal static class WindowsDisplays
         return result.OrderBy(display => display.Device, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public static string? For(Window window)
+    private static bool TryMonitor(Window window, out MonitorInfo info)
     {
+        info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>(), Device = "" };
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero)
-            return null;
+            return false;
         var monitor = MonitorFromWindow(handle, 2);
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>(), Device = "" };
-        return monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) ? info.Device : null;
+        return monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info);
+    }
+
+    public static string? For(Window window) => TryMonitor(window, out var info) ? info.Device : null;
+
+    internal static Int32Rect TeacherBounds(Int32Rect screen)
+    {
+        var width = (int)Math.Round(screen.Width * .995, MidpointRounding.AwayFromZero);
+        return new(screen.X + (screen.Width - width) / 2, screen.Y, width, screen.Height);
+    }
+
+    internal static void PlaceTeacher(Window window)
+    {
+        if (!TryMonitor(window, out var info))
+        {
+            window.Width = SystemParameters.PrimaryScreenWidth * .995;
+            window.Height = SystemParameters.PrimaryScreenHeight;
+            return;
+        }
+
+        // CenterScreen has selected the launch monitor. Keep all coordinates in its native pixels.
+        var b = info.Bounds;
+        var target = TeacherBounds(new(b.Left, b.Top, b.Right - b.Left, b.Bottom - b.Top));
+        var dpi = VisualTreeHelper.GetDpi(window);
+        window.MinWidth = Math.Min(window.MinWidth, target.Width / dpi.DpiScaleX);
+        window.MinHeight = Math.Min(window.MinHeight, target.Height / dpi.DpiScaleY);
+        const uint flags = 0x0004 | 0x0010; // SWP_NOZORDER | SWP_NOACTIVATE
+        if (!SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero,
+            target.X, target.Y, target.Width, target.Height, flags))
+            App.Log(new Win32Exception(Marshal.GetLastWin32Error()));
+    }
+
+    // A full-height normal window can extend behind the taskbar. Only inset the overlapping content.
+    internal static Thickness TaskbarInset(Window window, FrameworkElement client)
+    {
+        if (!TryMonitor(window, out var info) || !client.IsLoaded || window.WindowState != WindowState.Normal)
+            return default;
+
+        var start = client.PointToScreen(default);
+        var end = client.PointToScreen(new Point(client.ActualWidth, client.ActualHeight));
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var work = info.Work;
+        var b = info.Bounds;
+        static double Overlap(double distance, int reserved) => Math.Max(0, Math.Min(distance, reserved));
+        return new Thickness(
+            Overlap(work.Left - start.X, work.Left - b.Left) / dpi.DpiScaleX,
+            Overlap(work.Top - start.Y, work.Top - b.Top) / dpi.DpiScaleY,
+            Overlap(end.X - work.Right, b.Right - work.Right) / dpi.DpiScaleX,
+            Overlap(end.Y - work.Bottom, b.Bottom - work.Bottom) / dpi.DpiScaleY);
     }
 
     public static void Place(Window window, Display display)

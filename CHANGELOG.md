@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1
+
+- EduCast opens centered on the launch display at 99.5% of its width and 100% of its height. The teacher workspace keeps controls clear of the taskbar and scales down on smaller screens.
+- Saving, closing or updating immediately after a pen tap, placement or Smart Ink stroke now finishes the edit first.
+- Long status messages stay clear of the version label. Hover over a shortened message to read it in full.
+
 ## 0.17.0
 
 - Choose **Zoom-n-Pan**, then click the part of the board or resource to enlarge. Choose Slow, Normal or Fast and turn on **Follow mouse** to pan as you teach.

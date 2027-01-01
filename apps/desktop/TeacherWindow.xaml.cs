@@ -64,6 +64,7 @@ public partial class TeacherWindow : Window
     private DisplayWindow? output;
     private Display? activeDisplay;
     private string? preferredDisplay;
+    private string? teacherDisplay;
     private Guid? selectedId;
     private ImmutableHashSet<Guid> groupIds = [];
     private Tool tool = Tool.Pen;
@@ -120,8 +121,9 @@ public partial class TeacherWindow : Window
                 smartInk.Resume();
             RefreshLiveInk();
         };
-        Width = Math.Clamp(SystemParameters.WorkArea.Width - 24, MinWidth, Width);
-        Height = Math.Clamp(SystemParameters.WorkArea.Height - 24, MinHeight, Height);
+        // Start small so a larger primary display cannot pull CenterScreen onto the wrong monitor.
+        Width = MinWidth;
+        Height = MinHeight;
         Colors.ItemsSource = Palette;
         Colors.DisplayMemberPath = nameof(ColorChoice.Name);
         Colors.SelectedIndex = 0;
@@ -141,10 +143,20 @@ public partial class TeacherWindow : Window
         SourceInitialized += (_, _) =>
         {
             var source = (HwndSource)PresentationSource.FromVisual(this);
+            WindowsDisplays.PlaceTeacher(this);
             source.AddHook(DisplayMessages);
             RegisterBoardShortcut(source.Handle);
         };
-        LocationChanged += (_, _) => { if (ready) RefreshDisplays(); };
+        ClientArea.SizeChanged += (_, _) => FitWorkspace();
+        LocationChanged += (_, _) =>
+        {
+            if (!ready)
+                return;
+            if (WindowsDisplays.For(this) != teacherDisplay)
+                RefreshDisplays();
+            else
+                FitWorkspace();
+        };
         Loaded += (_, _) =>
         {
             ready = true;
@@ -559,6 +571,9 @@ public partial class TeacherWindow : Window
 
     private void CommitFields()
     {
+        canvasClick.FinishSingle();
+        inkTap.Flush();
+        smartInk.Complete();
         textEditor.Commit();
         var title = LessonTitle.Text.Trim();
         session.Rename(title.Length == 0 ? "Untitled lesson" : title);
@@ -612,7 +627,7 @@ public partial class TeacherWindow : Window
         catch (Exception error) when (FileError(error)) { ShowFileError(error); }
     }
 
-    private void Load(Lesson lesson, string? path)
+    internal void Load(Lesson lesson, string? path)
     {
         StopOutput(this, new RoutedEventArgs());
         studio?.Unpublish();
@@ -633,7 +648,7 @@ public partial class TeacherWindow : Window
     private void SaveLesson(object sender, RoutedEventArgs args) => Save(false);
     private void SaveAs(object sender, RoutedEventArgs args) => Save(true);
 
-    private bool Save(bool newPath)
+    internal bool Save(bool newPath)
     {
         CommitFields();
         var path = newPath ? null : projectPath;
@@ -1291,6 +1306,21 @@ public partial class TeacherWindow : Window
         TeacherBoard.Mark(null);
     }
 
+    private void FitWorkspace()
+    {
+        if (!ready || WindowState == WindowState.Minimized)
+            return;
+        var inset = WindowsDisplays.TaskbarInset(this, ClientArea);
+        ClientArea.Padding = inset;
+        var margin = Workspace.Margin;
+        var width = ClientArea.ActualWidth - inset.Left - inset.Right - margin.Left - margin.Right;
+        var height = ClientArea.ActualHeight - inset.Top - inset.Bottom - margin.Top - margin.Bottom;
+        // Keep both side panels and the board accessible on small or highly scaled desktops.
+        var scale = Math.Min(1, Math.Min(width / 804, height / 600));
+        if (scale > 0 && Workspace.LayoutTransform.Value.M11 != scale)
+            Workspace.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+    }
+
     private void SizeBoard()
     {
         if (!ready)
@@ -1317,6 +1347,8 @@ public partial class TeacherWindow : Window
             ReturnToBoard();
             handled = true;
         }
+        if (message == WindowsDisplays.SettingsChange)
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(FitWorkspace));
         if (message is WindowsDisplays.DisplayChange or WindowsDisplays.DpiChange)
             Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(RefreshDisplays));
         return IntPtr.Zero;
@@ -1326,7 +1358,9 @@ public partial class TeacherWindow : Window
     {
         if (!ready)
             return;
-        ApplyDisplays(WindowsDisplays.Get(), WindowsDisplays.For(this));
+        FitWorkspace();
+        teacherDisplay = WindowsDisplays.For(this);
+        ApplyDisplays(WindowsDisplays.Get(), teacherDisplay);
     }
 
     internal void ApplyDisplays(IReadOnlyList<Display> displays, string? teacher)

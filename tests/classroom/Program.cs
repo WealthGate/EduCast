@@ -69,6 +69,7 @@ internal static partial class Checks
             ("Scientific calculator evaluates expressions and rejects undefined results", Calculator),
             ("DirectShow enumeration separates cameras and microphones", DeviceListing),
             ("Streaming destination validation and bounded audio mixing", BroadcastInputs),
+            ("Teacher startup fills the launch screen at 99.5% width", TeacherPlacement),
             ("WPF toolbar rows distribute controls and retain close targets", ToolbarRows),
             ("WPF teacher window, progressive ink and separate clean output", () => Desktop(args)),
             ("WPF selection overlay and committed move preserve object identity and pressure", SelectionMove),
@@ -470,6 +471,14 @@ internal static partial class Checks
         Assert(!MathParser.TryCalculate("root(0,1)", true, out _, out _));
     }
 
+    private static void TeacherPlacement()
+    {
+        Assert(WindowsDisplays.TeacherBounds(new(0, 0, 1920, 1080)) == new Int32Rect(5, 0, 1910, 1080));
+        Assert(WindowsDisplays.TeacherBounds(new(-1366, -120, 1366, 768)) == new Int32Rect(-1363, -120, 1359, 768));
+        Assert(WindowsDisplays.TeacherBounds(new(1920, 0, 3840, 2160)) == new Int32Rect(1929, 0, 3821, 2160));
+        Assert(WindowsDisplays.TeacherBounds(new(0, 0, 800, 600)) == new Int32Rect(2, 0, 796, 600));
+    }
+
     private static void Desktop(string[] args) =>
         InTemporaryDirectory(directory => Desktop(args, Path.Combine(directory, "theme.txt")));
 
@@ -488,6 +497,31 @@ internal static partial class Checks
         app.MainWindow = teacher;
         teacher.Show();
         Pump();
+        var display = WindowsDisplays.Get().Single(d => d.Device == WindowsDisplays.For(teacher));
+        var expected = WindowsDisplays.TeacherBounds(new(display.Left, display.Top, display.Width, display.Height));
+        Assert(GetWindowRect(new WindowInteropHelper(teacher).Handle, out var actual));
+        var bounds = new Int32Rect(actual.Left, actual.Top, actual.Right - actual.Left, actual.Bottom - actual.Top);
+        Assert(bounds == expected && !teacher.Topmost && teacher.WindowState == WindowState.Normal,
+            $"teacher window bounds {bounds}, expected {expected} on {display.Label}");
+        Console.WriteLine($"PASS  Teacher window {bounds} on {display.Label}");
+        var initialSize = new Size(teacher.Width, teacher.Height);
+        var minimum = new Size(teacher.MinWidth, teacher.MinHeight);
+        teacher.MinWidth = teacher.MinHeight = 0;
+        teacher.Width = 700;
+        teacher.Height = 510;
+        Pump();
+        var workspace = Find<Grid>(teacher, "Workspace");
+        var client = Find<Border>(teacher, "ClientArea");
+        var corner = workspace.TranslatePoint(new Point(workspace.ActualWidth, workspace.ActualHeight), client);
+        Assert(workspace.LayoutTransform.Value.M11 < 1 && corner.X <= client.ActualWidth && corner.Y <= client.ActualHeight &&
+            Find<ScrollViewer>(teacher, "BoardScroller").ActualHeight > 100, "small desktop clipped the workspace");
+        teacher.MinWidth = minimum.Width;
+        teacher.MinHeight = minimum.Height;
+        teacher.Width = initialSize.Width;
+        teacher.Height = initialSize.Height;
+        Pump();
+        Assert(GetWindowRect(new WindowInteropHelper(teacher).Handle, out var restored) &&
+            restored.Right == actual.Right && restored.Bottom == actual.Bottom, "resizing lost the initial dimensions");
         Assert((string)Find<Button>(teacher, "UpdateButton").Content == $"Update to v{newer}");
         Click(teacher, "UpdateButton");
         Pump();
@@ -554,6 +588,20 @@ internal static partial class Checks
             drawing.Strokes.Add(stroke);
             drawing.RaiseEvent(new InkCanvasStrokeCollectedEventArgs(stroke) { RoutedEvent = InkCanvas.StrokeCollectedEvent });
         }
+
+        var path = Path.ChangeExtension(appearancePath, ".educast");
+        teacher.Load(Lesson.Empty(), path);
+        Click(teacher, "SmartInkButton");
+        var sketch = new Stroke(new StylusPointCollection(new[]
+        {
+            new StylusPoint(10, 50), new StylusPoint(43, 51), new StylusPoint(80, 50)
+        }), drawing.DefaultDrawingAttributes.Clone());
+        drawing.Strokes.Add(sketch);
+        drawing.RaiseEvent(new InkCanvasStrokeCollectedEventArgs(sketch) { RoutedEvent = InkCanvas.StrokeCollectedEvent });
+        Assert(teacher.Save(false) && LessonFile.Load(path).Pages[0].Items is [Shape { ShapeKind: ShapeKind.Line }],
+            "saving immediately must finish pending smart ink recognition");
+        teacher.Load(Lesson.Empty(), null);
+        Click(teacher, "PenButton");
 
         Click(teacher, "StartButton");
         Pump();

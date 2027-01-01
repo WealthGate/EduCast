@@ -55,6 +55,12 @@ internal static partial class Checks
         Assert(!clicks.Begin(2, second, origin) && placements == 1, "the two clicks must hit the same object");
 
         Assert(!clicks.Begin(1, first, origin));
+        clicks.Single(() => placements++);
+        clicks.FinishSingle();
+        clicks.FinishSingle();
+        Assert(placements == 2, "saving must commit a pending single click exactly once");
+
+        Assert(!clicks.Begin(1, first, origin));
         var end = origin + new Vector(4, 0);
         clicks.Move(end, 1);
         Assert(!clicks.Begin(2, first, end), "a drag cannot be the first click in a selection");
